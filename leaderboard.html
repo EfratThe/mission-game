@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leaderboard | מבצע אבא</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Heebo:wght@300;400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --green: #00ff41;
+            --green-dim: #00aa2b;
+            --cyan: #00ffff;
+            --yellow: #ffd700;
+            --red: #ff3355;
+            --bg: #000000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'Heebo', 'Share Tech Mono', monospace;
+            background: #000;
+            color: var(--green);
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            padding: 40px 20px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .badge {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            margin-bottom: 15px;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: 42px;
+            font-weight: 900;
+            color: var(--green);
+            text-shadow: 0 0 20px var(--green);
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: var(--green-dim);
+        }
+
+        .leaderboard-table {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid var(--green);
+            border-radius: 8px;
+            overflow: hidden;
+            margin-bottom: 30px;
+        }
+
+        .table-header {
+            background: rgba(0, 255, 65, 0.1);
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 60px 1fr 120px 120px;
+            gap: 16px;
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            letter-spacing: 2px;
+            color: var(--cyan);
+            border-bottom: 1px solid var(--green-dim);
+        }
+
+        .team-row {
+            padding: 16px;
+            display: grid;
+            grid-template-columns: 60px 1fr 120px 120px;
+            gap: 16px;
+            align-items: center;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.1);
+            transition: all 0.3s;
+        }
+
+        .team-row:hover {
+            background: rgba(0, 255, 65, 0.08);
+        }
+
+        .team-row:last-child {
+            border-bottom: none;
+        }
+
+        .rank {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--yellow);
+            text-align: center;
+        }
+
+        .rank.first {
+            color: var(--yellow);
+        }
+
+        .rank.second {
+            color: #c0c0c0;
+        }
+
+        .rank.third {
+            color: #cd7f32;
+        }
+
+        .team-identity {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .team-icon {
+            font-size: 28px;
+        }
+
+        .team-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 16px;
+            font-weight: 700;
+        }
+
+        .team-missions {
+            font-size: 12px;
+            color: var(--green-dim);
+            margin-top: 4px;
+        }
+
+        .team-total {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--green);
+            text-align: right;
+        }
+
+        .actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 12px;
+            letter-spacing: 2px;
+            padding: 12px 24px;
+            border: 2px solid var(--green);
+            background: transparent;
+            color: var(--green);
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 4px;
+        }
+
+        .btn:hover {
+            background: rgba(0, 255, 65, 0.2);
+            box-shadow: 0 0 15px rgba(0, 255, 65, 0.3);
+        }
+
+        .btn.cyan {
+            border-color: var(--cyan);
+            color: var(--cyan);
+        }
+
+        .btn.cyan:hover {
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .btn.red {
+            border-color: var(--red);
+            color: var(--red);
+        }
+
+        .btn.red:hover {
+            background: rgba(255, 51, 85, 0.1);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--green-dim);
+            font-size: 14px;
+        }
+
+        .dialog {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .dialog.active {
+            display: flex;
+        }
+
+        .dialog-content {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid var(--green);
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+        }
+
+        .dialog-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            color: var(--cyan);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .dialog-textarea {
+            width: 100%;
+            height: 200px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 1px solid var(--green-dim);
+            color: var(--green);
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 11px;
+            padding: 12px;
+            resize: none;
+            margin-bottom: 20px;
+        }
+
+        .dialog-actions {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+        }
+
+        @media (max-width: 768px) {
+
+            .table-header,
+            .team-row {
+                grid-template-columns: 50px 1fr 100px;
+            }
+
+            .team-missions {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="container">
+        <div class="header">
+            <div class="badge">// PROTOCOL: ABBA · LEADERBOARD · RANKINGS //</div>
+            <div class="title">🏆 לוח תוצאות</div>
+            <div class="subtitle">TEAM RANKINGS · COMPETITIVE MODE</div>
+        </div>
+
+        <div class="leaderboard-table">
+            <div class="table-header">
+                <div>#</div>
+                <div>TEAM</div>
+                <div style="display:none" class="desktop-only">MISSIONS</div>
+                <div>TOTAL</div>
+            </div>
+            <div id="leaderboardBody"></div>
+        </div>
+
+        <div class="actions">
+            <button class="btn" onclick="location.href='index.html'">↩ BACK TO MENU</button>
+            <button class="btn cyan" onclick="openExport()">📤 EXPORT SCORES</button>
+            <button class="btn cyan" onclick="openImport()">📥 IMPORT SCORES</button>
+            <button class="btn red" onclick="clearScores()">🗑 CLEAR ALL</button>
+        </div>
+    </div>
+
+    <!-- Export Dialog -->
+    <div id="exportDialog" class="dialog">
+        <div class="dialog-content">
+            <div class="dialog-title">📤 EXPORT SCORES</div>
+            <textarea id="exportText" class="dialog-textarea" readonly></textarea>
+            <div class="dialog-actions">
+                <button class="btn cyan" onclick="copyExport()">📋 COPY</button>
+                <button class="btn" onclick="closeExport()">CLOSE</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Dialog -->
+    <div id="importDialog" class="dialog">
+        <div class="dialog-content">
+            <div class="dialog-title">📥 IMPORT SCORES</div>
+            <textarea id="importText" class="dialog-textarea" placeholder="Paste JSON data here..."></textarea>
+            <div class="dialog-actions">
+                <button class="btn cyan" onclick="doImport()">✓ IMPORT</button>
+                <button class="btn" onclick="closeImport()">CANCEL</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/score-manager.js"></script>
+    <script>
+        // ═══════ MATRIX RAIN ═══════
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const chars = 'אבגדהוזחטיכלמנסעפצקרשת01';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41';
+            ctx.font = fontSize + 'px monospace';
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // ═══════ LEADERBOARD ═══════
+        function renderLeaderboard() {
+            const leaderboard = ScoreManager.getLeaderboard();
+            const body = document.getElementById('leaderboardBody');
+
+            if (leaderboard.length === 0) {
+                body.innerHTML = '<div class="empty-state">❌ NO TEAMS YET<br><br>Play some missions first!</div>';
+                return;
+            }
+
+            body.innerHTML = leaderboard.map((team, idx) => {
+                const rankClass = idx === 0 ? 'first' : idx === 1 ? 'second' : idx === 2 ? 'third' : '';
+                const missionCount = Object.keys(team.scores).length;
+                const missionList = Object.entries(team.scores)
+                    .map(([mission, score]) => `${mission}: ${score}`)
+                    .join(' · ');
+
+                return `
+      <div class="team-row">
+        <div class="rank ${rankClass}">${idx + 1}</div>
+        <div class="team-identity">
+          <div class="team-icon">${team.icon}</div>
+          <div>
+            <div class="team-name" style="color:${team.color}">${team.name}</div>
+            <div class="team-missions desktop-only">${missionCount} missions · ${missionList || 'none'}</div>
+          </div>
+        </div>
+        <div class="team-missions desktop-only" style="display:none"></div>
+        <div class="team-total">${team.total} pts</div>
+      </div>
+    `;
+            }).join('');
+        }
+
+        // ═══════ EXPORT ═══════
+        function openExport() {
+            const json = ScoreManager.exportScores();
+            document.getElementById('exportText').value = json;
+            document.getElementById('exportDialog').classList.add('active');
+        }
+
+        function closeExport() {
+            document.getElementById('exportDialog').classList.remove('active');
+        }
+
+        function copyExport() {
+            const textarea = document.getElementById('exportText');
+            textarea.select();
+            document.execCommand('copy');
+            alert('✓ Copied to clipboard!\n\nShare this with other teams to combine scores.');
+        }
+
+        // ═══════ IMPORT ═══════
+        function openImport() {
+            document.getElementById('importDialog').classList.add('active');
+        }
+
+        function closeImport() {
+            document.getElementById('importDialog').classList.remove('active');
+            document.getElementById('importText').value = '';
+        }
+
+        function doImport() {
+            const json = document.getElementById('importText').value;
+            if (ScoreManager.importScores(json)) {
+                alert('✓ Scores imported successfully!');
+                renderLeaderboard();
+                closeImport();
+            } else {
+                alert('❌ Failed to import. Invalid JSON format.');
+            }
+        }
+
+        // ═══════ CLEAR ═══════
+        function clearScores() {
+            if (ScoreManager.clearAll()) {
+                renderLeaderboard();
+            }
+        }
+
+        // Initial render
+        renderLeaderboard();
+    </script>
+</body>
+
+</html>

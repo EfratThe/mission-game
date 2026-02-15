@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>מבצע אבא | משימה 03 – הלינק הבין-גלקטי</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Heebo:wght@300;400;700;900&display=swap');
+
+    :root {
+      --bg: #04080f;
+      --blue: #00d4ff;
+      --blue-dim: #0077aa;
+      --green: #00ff88;
+      --green-dim: #00aa55;
+      --yellow: #ffd700;
+      --red: #ff3355;
+      --white: #e8f4ff;
+      --snow: #c8e8ff;
+      --ice: #0a1a2a;
+      --panel: rgba(4, 12, 24, 0.92);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+      touch-action: none;
+    }
+
+    /* ── SCANLINES ── */
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0, 0, 0, 0.06) 3px, rgba(0, 0, 0, 0.06) 4px);
+      pointer-events: none;
+      z-index: 998;
+    }
+
+    /* ══════════════════════════════
+   SCREENS
+══════════════════════════════ */
+    .screen {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+      transition: opacity 0.5s ease;
+      overflow-y: auto;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ══════════════════════════════
+   BRIEFING SCREEN
+══════════════════════════════ */
+    #sBrief {
+      background: radial-gradient(ellipse at 30% 20%, #001833 0%, #04080f 70%);
+    }
+
+    .badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 10px;
+      letter-spacing: 4px;
+      color: var(--blue-dim);
+      margin-bottom: 10px;
+      text-align: center;
+      animation: flicker 4s infinite;
+    }
+
+    .mission-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(18px, 4vw, 32px);
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      text-shadow: none;
+      margin-bottom: 6px;
+      filter: drop-shadow(0 0 20px rgba(0, 212, 255, 0.5));
+    }
+
+    .mission-sub {
+      font-size: 10px;
+      color: var(--blue-dim);
+      letter-spacing: 3px;
+      margin-bottom: 28px;
+      text-align: center;
+    }
+
+    .brief-card {
+      background: linear-gradient(135deg, rgba(0, 60, 100, 0.4), rgba(0, 30, 50, 0.6));
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      border-radius: 2px;
+      padding: 22px 26px;
+      max-width: 560px;
+      width: 100%;
+      margin-bottom: 24px;
+      position: relative;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    .brief-card::before {
+      content: '[ MISSION BRIEF ]';
+      position: absolute;
+      top: -10px;
+      right: 18px;
+      background: var(--bg);
+      padding: 0 10px;
+      font-size: 10px;
+      color: var(--blue-dim);
+      letter-spacing: 2px;
+    }
+
+    .brief-text {
+      font-family: 'Heebo', sans-serif;
+      font-size: 14px;
+      line-height: 2;
+      color: #b0d8f0;
+      text-align: right;
+    }
+
+    .hi {
+      color: var(--yellow);
+      font-weight: 700;
+    }
+
+    .hi2 {
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .bad {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .objective-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: rgba(0, 212, 255, 0.06);
+      border: 1px solid rgba(0, 212, 255, 0.2);
+    }
+
+    .obj-label {
+      color: var(--blue-dim);
+      font-size: 10px;
+      letter-spacing: 2px;
+    }
+
+    .obj-value {
+      color: var(--green);
+      font-size: 15px;
+      font-weight: 700;
+      font-family: 'Orbitron', monospace;
+      text-shadow: 0 0 10px var(--green);
+    }
+
+    .start-btn {
+      font-family: 'Orbitron', monospace;
+      font-size: 15px;
+      font-weight: 900;
+      letter-spacing: 5px;
+      color: var(--bg);
+      border: none;
+      padding: 16px 48px;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--blue), var(--green));
+      clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+      box-shadow: 0 0 30px rgba(0, 212, 255, 0.4);
+      transition: all 0.2s;
+    }
+
+    .start-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 0 50px rgba(0, 212, 255, 0.6);
+    }
+
+    .hint {
+      font-size: 11px;
+      color: var(--blue-dim);
+      letter-spacing: 2px;
+      margin-top: 8px;
+    }
+
+    /* ══════════════════════════════
+   GAME SCREEN
+══════════════════════════════ */
+    #sGame {
+      padding: 0;
+      background: #04080f;
+      flex-direction: column;
+      justify-content: flex-start;
+    }
+
+    .game-container {
+      width: 100%;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* ── TOP HUD ── */
+    .hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      padding: 10px 14px;
+      background: linear-gradient(180deg, rgba(4, 8, 15, 0.95) 0%, transparent 100%);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hud-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .hud-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--blue-dim);
+    }
+
+    .signal-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+    }
+
+    .signal-dots {
+      display: flex;
+      gap: 2px;
+    }
+
+    .sig-dot {
+      width: 4px;
+      height: 12px;
+      background: var(--green-dim);
+      transition: all 0.3s;
+    }
+
+    .sig-dot.full {
+      background: var(--green);
+      box-shadow: 0 0 6px var(--green);
+    }
+
+    .sig-dot.med {
+      background: var(--yellow);
+    }
+
+    .sig-dot.low {
+      background: var(--red);
+      animation: blink 0.5s infinite;
+    }
+
+    .hud-center {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(9px, 2.5vw, 13px);
+      color: var(--white);
+      letter-spacing: 1px;
+      text-align: center;
+    }
+
+    .static-label {
+      font-size: 8px;
+      color: var(--red);
+      letter-spacing: 2px;
+      display: none;
+    }
+
+    .static-label.show {
+      display: block;
+      animation: blink 0.4s infinite;
+    }
+
+    .hud-right {
+      text-align: left;
+    }
+
+    .score-mini {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(9px, 2.5vw, 13px);
+      color: var(--yellow);
+      text-shadow: 0 0 8px var(--yellow);
+    }
+
+    .lives {
+      font-size: 16px;
+      letter-spacing: 2px;
+    }
+
+    /* ── SPLIT VIEW ── */
+    .split-view {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0;
+      height: calc(100vh - 0px);
+    }
+
+    @media (max-width: 600px) {
+      .split-view {
+        grid-template-columns: 1fr;
+        grid-template-rows: 45% 55%;
+      }
+    }
+
+    /* ── SKI PANEL (left) ── */
+    .ski-panel {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(180deg,
+          #c8e8ff 0%, #a0c8f0 20%,
+          #80b0e8 40%, #ffffff 55%,
+          #e8f4ff 70%, #c0d8f0 100%);
+      border-right: 2px solid rgba(0, 212, 255, 0.3);
+    }
+
+    /* Ski slope scrolling background */
+    .slope-bg {
+      position: absolute;
+      inset: 0;
+      background:
+        repeating-linear-gradient(170deg,
+          transparent 0px,
+          transparent 40px,
+          rgba(200, 230, 255, 0.3) 40px,
+          rgba(200, 230, 255, 0.3) 42px);
+      animation: slopeScroll 1s linear infinite;
+    }
+
+    /* Trees / obstacles */
+    .obstacle {
+      position: absolute;
+      font-size: clamp(20px, 4vw, 32px);
+      animation: fallDown linear forwards;
+      pointer-events: none;
+      filter: drop-shadow(0 4px 4px rgba(0, 0, 0, 0.3));
+      z-index: 5;
+    }
+
+    /* Chevruta skier */
+    .skier {
+      position: absolute;
+      bottom: 30%;
+      font-size: clamp(32px, 6vw, 48px);
+      transition: left 0.15s ease;
+      z-index: 10;
+      filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.5));
+      animation: skierBob 0.4s ease-in-out infinite;
+    }
+
+    /* ZOOM overlay on ski panel */
+    .zoom-overlay {
+      position: absolute;
+      top: 8px;
+      left: 8px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(0, 212, 255, 0.4);
+      border-radius: 2px;
+      padding: 4px 8px;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--blue);
+      z-index: 20;
+    }
+
+    /* Connection quality indicator */
+    .conn-quality {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(0, 0, 0, 0.6);
+      border: 1px solid rgba(0, 212, 255, 0.3);
+      padding: 4px 8px;
+      font-size: 8px;
+      letter-spacing: 1px;
+      color: var(--blue-dim);
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Static glitch effect */
+    .glitch-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      background: repeating-linear-gradient(0deg,
+          rgba(0, 0, 0, 0.3) 0px,
+          rgba(0, 0, 0, 0.3) 2px,
+          transparent 2px, transparent 4px);
+      transition: opacity 0.1s;
+    }
+
+    .glitch-overlay.active {
+      opacity: 1;
+      animation: glitch 0.2s steps(2) infinite;
+    }
+
+    /* Ski controls */
+    .ski-controls {
+      position: absolute;
+      bottom: 48px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: space-between;
+      padding: 0 12px;
+      z-index: 20;
+    }
+
+    .ski-btn {
+      width: 56px;
+      height: 56px;
+      background: rgba(0, 0, 0, 0.5);
+      border: 2px solid rgba(0, 212, 255, 0.5);
+      color: var(--blue);
+      font-size: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      border-radius: 4px;
+      transition: all 0.1s;
+      touch-action: none;
+    }
+
+    .ski-btn:active {
+      background: rgba(0, 212, 255, 0.2);
+      transform: scale(0.92);
+    }
+
+    /* ── GEMARA PANEL (right) ── */
+    .gemara-panel {
+      position: relative;
+      background: linear-gradient(180deg, #0a1a0a 0%, #04080f 100%);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      gap: 10px;
+      overflow-y: auto;
+    }
+
+    .gemara-header {
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      letter-spacing: 3px;
+      color: var(--green-dim);
+      text-align: center;
+      padding-bottom: 8px;
+      border-bottom: 1px solid rgba(0, 255, 136, 0.2);
+    }
+
+    .sugya-box {
+      background: rgba(0, 255, 136, 0.04);
+      border: 1px solid rgba(0, 255, 136, 0.2);
+      padding: 10px 12px;
+      font-family: 'Heebo', sans-serif;
+      font-size: clamp(12px, 2.5vw, 15px);
+      line-height: 1.9;
+      color: #a0e8c0;
+      text-align: right;
+      direction: rtl;
+      flex-shrink: 0;
+    }
+
+    .sugya-title {
+      font-family: 'Orbitron', monospace;
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--green);
+      margin-bottom: 6px;
+      text-align: center;
+    }
+
+    .question-box {
+      background: rgba(255, 215, 0, 0.05);
+      border: 1px solid rgba(255, 215, 0, 0.3);
+      padding: 10px 12px;
+      flex-shrink: 0;
+    }
+
+    .question-label {
+      font-size: 9px;
+      letter-spacing: 2px;
+      color: var(--yellow);
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .question-text {
+      font-family: 'Heebo', sans-serif;
+      font-size: clamp(13px, 2.5vw, 15px);
+      color: var(--white);
+      text-align: right;
+      direction: rtl;
+      line-height: 1.7;
+    }
+
+    .answers-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .ans-btn {
+      background: rgba(0, 212, 255, 0.05);
+      border: 1px solid rgba(0, 212, 255, 0.25);
+      padding: 10px 8px;
+      font-family: 'Heebo', sans-serif;
+      font-size: clamp(11px, 2.2vw, 14px);
+      color: var(--white);
+      cursor: pointer;
+      text-align: center;
+      direction: rtl;
+      transition: all 0.15s;
+      line-height: 1.4;
+      touch-action: manipulation;
+    }
+
+    .ans-btn:hover {
+      background: rgba(0, 212, 255, 0.12);
+      border-color: var(--blue);
+    }
+
+    .ans-btn.correct {
+      background: rgba(0, 255, 136, 0.2);
+      border-color: var(--green);
+      color: var(--green);
+      animation: correctPulse 0.4s;
+    }
+
+    .ans-btn.wrong {
+      background: rgba(255, 51, 85, 0.2);
+      border-color: var(--red);
+      color: var(--red);
+      animation: shake 0.3s;
+    }
+
+    .progress-bar-wrap {
+      flex-shrink: 0;
+      background: rgba(0, 0, 0, 0.3);
+      border: 1px solid rgba(0, 255, 136, 0.2);
+      height: 8px;
+      position: relative;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--green), var(--blue));
+      transition: width 0.3s ease;
+      box-shadow: 0 0 8px var(--green);
+    }
+
+    .progress-label {
+      position: absolute;
+      top: -16px;
+      right: 0;
+      font-size: 9px;
+      color: var(--green-dim);
+      letter-spacing: 1px;
+    }
+
+    .feedback-flash {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(14px, 3vw, 20px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 30;
+      opacity: 0;
+      background: rgba(4, 8, 15, 0.9);
+      padding: 10px 20px;
+      border: 2px solid;
+    }
+
+    /* ══════════════════════════════
+   RESULT SCREEN
+══════════════════════════════ */
+    .dad-feedback {
+      max-width: 120px;
+      max-height: 120px;
+      margin: 16px auto;
+      opacity: 0.9;
+      filter: drop-shadow(0 0 20px rgba(0, 255, 65, 0.3));
+      object-fit: contain;
+      display: block;
+    }
+
+    #sResult {
+      background: radial-gradient(ellipse at 50% 30%, #001833 0%, #04080f 70%);
+    }
+
+    .res-hdr {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(18px, 4vw, 30px);
+      font-weight: 900;
+      letter-spacing: 3px;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .res-hdr.perfect {
+      color: var(--yellow);
+      text-shadow: 0 0 20px var(--yellow);
+    }
+
+    .res-hdr.good {
+      color: var(--green);
+      text-shadow: 0 0 20px var(--green);
+    }
+
+    .res-hdr.ok {
+      color: var(--blue);
+      text-shadow: 0 0 20px var(--blue);
+    }
+
+    .res-hdr.fail {
+      color: var(--red);
+      text-shadow: 0 0 20px var(--red);
+    }
+
+    .funny {
+      font-family: 'Heebo', sans-serif;
+      font-size: 15px;
+      color: #b0d8f0;
+      text-align: center;
+      margin-bottom: 20px;
+      max-width: 500px;
+      line-height: 1.9;
+    }
+
+    .res-box {
+      border: 1px solid;
+      padding: 16px 24px;
+      max-width: 500px;
+      width: 100%;
+      margin-bottom: 18px;
+      font-size: 13px;
+      line-height: 2.3;
+    }
+
+    .res-box.perfect {
+      border-color: var(--yellow);
+      background: rgba(255, 215, 0, 0.04);
+    }
+
+    .res-box.good {
+      border-color: var(--green);
+      background: rgba(0, 255, 136, 0.04);
+    }
+
+    .res-box.ok {
+      border-color: var(--blue);
+      background: rgba(0, 212, 255, 0.04);
+    }
+
+    .res-box.fail {
+      border-color: var(--red);
+      background: rgba(255, 51, 85, 0.04);
+    }
+
+    .r-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .rl {
+      color: var(--blue-dim);
+      letter-spacing: 1px;
+    }
+
+    .rv {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: 14px;
+    }
+
+    .score-badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 15px;
+      letter-spacing: 3px;
+      padding: 12px 28px;
+      border: 2px solid var(--yellow);
+      color: var(--yellow);
+      text-shadow: 0 0 10px var(--yellow);
+      background: rgba(255, 215, 0, 0.05);
+      margin-bottom: 22px;
+      text-align: center;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .abtn {
+      font-family: 'Orbitron', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      padding: 12px 32px;
+      cursor: pointer;
+      border: 2px solid;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .abtn.retry {
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .abtn.retry:hover {
+      background: rgba(255, 51, 85, 0.15);
+    }
+
+    .abtn.next {
+      color: var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    .abtn.next:hover {
+      background: rgba(255, 215, 0, 0.1);
+    }
+
+    /* ── ANIMATIONS ── */
+    @keyframes flicker {
+
+      0%,
+      95%,
+      100% {
+        opacity: 1
+      }
+
+      96% {
+        opacity: .4
+      }
+
+      98% {
+        opacity: .2
+      }
+    }
+
+    @keyframes blink {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: 0
+      }
+    }
+
+    @keyframes slopeScroll {
+      from {
+        background-position: 0 0
+      }
+
+      to {
+        background-position: 60px 100px
+      }
+    }
+
+    @keyframes fallDown {
+      from {
+        top: -60px
+      }
+
+      to {
+        top: 110%
+      }
+    }
+
+    @keyframes skierBob {
+
+      0%,
+      100% {
+        transform: translateY(0) rotate(-2deg)
+      }
+
+      50% {
+        transform: translateY(-4px) rotate(2deg)
+      }
+    }
+
+    @keyframes glitch {
+      0% {
+        clip-path: inset(20% 0 60% 0);
+        transform: translate(-3px, 0);
+      }
+
+      50% {
+        clip-path: inset(50% 0 20% 0);
+        transform: translate(3px, 0);
+      }
+
+      100% {
+        clip-path: inset(10% 0 70% 0);
+        transform: translate(0, 0);
+      }
+    }
+
+    @keyframes correctPulse {
+
+      0%,
+      100% {
+        transform: scale(1)
+      }
+
+      50% {
+        transform: scale(1.05)
+      }
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0)
+      }
+
+      25% {
+        transform: translateX(-5px)
+      }
+
+      75% {
+        transform: translateX(5px)
+      }
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translate(-50%, -40%)
+      }
+
+      to {
+        opacity: 1;
+        transform: translate(-50%, -50%)
+      }
+    }
+
+    @keyframes fadeOut {
+      from {
+        opacity: 1
+      }
+
+      to {
+        opacity: 0
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══ BRIEF ══ -->
+  <div class="screen" id="sBrief">
+    <div class="badge">// PROTOCOL: ABBA · MISSION_03 · GALACTIC_LINK //</div>
+    <div class="mission-title">🌍 הלינק הבין-גלקטי</div>
+    <div class="mission-sub">CHEVRUTA_UPLINK · SKI_SLOPE · ZOOM_INTERFERENCE</div>
+
+    <div class="brief-card">
+      <p class="brief-text">
+        ה-<span class="hi">CO-SYSTEM OPERATOR</span> נכנס לזום עם החברותא שנמצא בחופשת סקי.<br><br>
+        הבעיה: <span class="bad">הוא מחליק בין עצים תוך כדי השיעור.</span><br><br>
+        <span class="hi2">שלב א':</span> החלק את החברותא בין המכשולים – בקרים ← →<br>
+        <span class="hi2">שלב ב':</span> ענה על שאלות הסוגיה לפני שנגמר הזמן<br><br>
+        פגיעה במכשול = <span class="bad">סטטיק + אובדן חיבור.</span><br>
+        3 פגיעות = <span class="bad">הזום נסגר.</span>
+      </p>
+      <div class="objective-row">
+        <span class="obj-label">TARGET</span>
+        <span class="obj-value">5 שאלות נכונות</span>
+        <span class="obj-label">לפני 3 פגיעות</span>
+      </div>
+    </div>
+
+    <button class="start-btn" onclick="startGame()">▶ START MISSION</button>
+    <div class="hint" style="margin-top:10px">[ החלקה: כפתורי ← → או נגיעה ]</div>
+  </div>
+
+  <!-- ══ GAME ══ -->
+  <div class="screen hidden" id="sGame">
+    <div class="game-container">
+
+      <!-- HUD -->
+      <div class="hud">
+        <div class="hud-left">
+          <div class="hud-title">// ZOOM_LINK_03 //</div>
+          <div class="signal-bar">
+            <div class="signal-dots">
+              <div class="sig-dot full" id="sig1"></div>
+              <div class="sig-dot full" id="sig2"></div>
+              <div class="sig-dot full" id="sig3"></div>
+              <div class="sig-dot full" id="sig4"></div>
+              <div class="sig-dot full" id="sig5"></div>
+            </div>
+            <span id="connLabel" style="font-size:9px;color:var(--green)">SIGNAL: STRONG</span>
+          </div>
+        </div>
+        <div class="hud-center">
+          <div id="hudStatus">החלק את החברותא!</div>
+          <div class="static-label" id="staticLabel">⚠ SIGNAL LOST</div>
+        </div>
+        <div class="hud-right">
+          <div class="score-mini" id="scoreDisplay">0 pts</div>
+          <div class="lives" id="livesDisplay">❤️❤️❤️</div>
+        </div>
+      </div>
+
+      <!-- Split view -->
+      <div class="split-view">
+
+        <!-- SKI SIDE -->
+        <div class="ski-panel" id="skiPanel">
+          <div class="slope-bg"></div>
+          <div class="zoom-overlay">📹 ZOOM · חברותא_סקי</div>
+          <div class="glitch-overlay" id="glitchOverlay"></div>
+
+          <!-- Skier -->
+          <div class="skier" id="skier" style="left:45%">🎿</div>
+
+          <!-- Obstacles container -->
+          <div id="obstaclesContainer" style="position:absolute;inset:0;pointer-events:none;"></div>
+
+          <!-- Connection quality -->
+          <div class="conn-quality">
+            <span>📶 זום חברותא</span>
+            <span id="connQuality" style="color:var(--green)">HD · 1080p</span>
+          </div>
+
+          <!-- Controls -->
+          <div class="ski-controls">
+            <button class="ski-btn" id="btnLeft" ontouchstart="startMove('left')" ontouchend="stopMove()"
+              onmousedown="startMove('left')" onmouseup="stopMove()">◀</button>
+            <button class="ski-btn" id="btnRight" ontouchstart="startMove('right')" ontouchend="stopMove()"
+              onmousedown="startMove('right')" onmouseup="stopMove()">▶</button>
+          </div>
+        </div>
+
+        <!-- GEMARA SIDE -->
+        <div class="gemara-panel" id="gemaraPanel">
+          <div class="gemara-header">// SУГЯ_DATABASE · LIVE_SESSION //</div>
+
+          <div class="progress-bar-wrap">
+            <span class="progress-label" id="progressLabel">שאלה 1/5</span>
+            <div class="progress-fill" id="progressFill" style="width:0%"></div>
+          </div>
+
+          <div class="sugya-box">
+            <div class="sugya-title">// TRACTATE: SHABBAT · 23b //</div>
+            <div id="sugyaText">
+              הדלקת נר חנוכה – מצווה חשובה.<br>
+              <strong style="color:var(--green)">עד מתי מדליקין?</strong><br>
+              רב: עד שתכלה רגל מן השוק.<br>
+              שמואל: עד שידלוק רוב השמן.
+            </div>
+          </div>
+
+          <div class="question-box" id="questionBox">
+            <span class="question-label">// CURRENT_QUERY //</span>
+            <div class="question-text" id="questionText">טוען שאלה...</div>
+          </div>
+
+          <div class="answers-grid" id="answersGrid"></div>
+
+          <!-- Feedback flash (inside gemara panel) -->
+          <div class="feedback-flash" id="feedbackFlash"></div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ RESULT ══ -->
+  <div class="screen hidden" id="sResult">
+    <div class="badge">// MISSION_03 · RESULT · ZOOM_SESSION_END //</div>
+    <div class="res-hdr" id="rHdr"></div>
+    <img id="dadFeedback" class="dad-feedback" style="display:none" />
+    <div class="funny" id="rFunny"></div>
+    <div class="res-box" id="rBox">
+      <div class="r-row"><span class="rl">CORRECT_ANSWERS</span><span class="rv" id="rAnswers"></span></div>
+      <div class="r-row"><span class="rl">OBSTACLES_HIT</span> <span class="rv" id="rHits"></span></div>
+      <div class="r-row"><span class="rl">CONNECTION</span> <span class="rv" id="rConn"></span></div>
+      <div class="r-row"><span class="rl">CHEVRUTA_MOOD</span><span class="rv" id="rMood"></span></div>
+    </div>
+    <div class="score-badge" id="rScore"></div>
+    <div class="btn-row">
+      <button class="abtn retry" onclick="retry()">↺ TRY AGAIN</button>
+      <button class="abtn next" id="nextBtn" style="display:none" onclick="location.href='mission4_whack.html'">MISSION
+        04 → 📱</button>
+    </div>
+  </div>
+
+  <script src="js/score-manager.js"></script>
+  <script src="js/score-summary.js"></script>
+  <script>
+    // ── QUESTIONS DATABASE ──────────────────────────────────────
+    const QUESTIONS = [
+      {
+        q: 'לפי רב, עד מתי מדליקים נר חנוכה?',
+        answers: ['עד שתכלה רגל מן השוק', 'עד חצות', 'עד עלות השחר', 'כל הלילה'],
+        correct: 0
+      },
+      {
+        q: 'מה ההבדל בין רב לשמואל בשיעור השמן?',
+        answers: ['רב: רוב שמן, שמואל: כלה רגל', 'רב: כלה רגל, שמואל: רוב שמן', 'שניהם מסכימים', 'המחלוקת היא בנר לא בשמן'],
+        correct: 1
+      },
+      {
+        q: 'מהי "הדלקה עושה מצווה" לפי הגמרא?',
+        answers: ['ההנחה היא העיקר', 'ההדלקה עצמה היא המצווה', 'כיבוי הנר אסור', 'הנר צריך לדלוק כל הלילה'],
+        correct: 1
+      },
+      {
+        q: 'נר חנוכה – מה עדיף לפי הגמרא?',
+        answers: ['נר לכל אחד ואחד', 'נר אחד לכל הבית', 'להוסיף נרות בכל לילה', 'להדליק לפני שקיעה'],
+        correct: 2
+      },
+      {
+        q: 'מה הטעם למצוות נר חנוכה?',
+        answers: ['זכר לניסי המילחמה', 'פרסומי ניסא – פרסום הנס', 'לאור בחשכת החורף', 'הנהגת הכהנים הגדולים'],
+        correct: 1
+      }
+    ];
+
+    // ── GAME STATE ──────────────────────────────────────────────
+    let lives = 3;
+    let score = 0;
+    let correctCount = 0;
+    let hitCount = 0;
+    let currentQ = 0;
+    let gameRunning = false;
+    let answerLocked = false;
+
+    let skierPos = 45; // % from left
+    let moveDir = null;
+    let moveInterval = null;
+    let obstacleInterval = null;
+    let obstacleSpeed = 2200; // ms per obstacle fall
+
+    const OBSTACLE_EMOJIS = ['🌲', '🌲', '🌲', '🪨', '🏔️', '❄️', '🌲'];
+
+    // ── SCREENS ──────────────────────────────────────────────────
+    function go(id) {
+      ['sBrief', 'sGame', 'sResult'].forEach(s =>
+        document.getElementById(s).classList.toggle('hidden', s !== id));
+    }
+
+    function startGame() {
+      go('sGame');
+      lives = 3; score = 0; correctCount = 0; hitCount = 0;
+      currentQ = 0; gameRunning = true; answerLocked = false;
+      skierPos = 45;
+      updateHUD();
+      loadQuestion(0);
+      startObstacles();
+    }
+
+    // ── SKIER MOVEMENT ────────────────────────────────────────────
+    function startMove(dir) {
+      moveDir = dir;
+      clearInterval(moveInterval);
+      moveInterval = setInterval(() => {
+        if (dir === 'left') skierPos = Math.max(5, skierPos - 4);
+        if (dir === 'right') skierPos = Math.min(85, skierPos + 4);
+        document.getElementById('skier').style.left = skierPos + '%';
+      }, 50);
+    }
+    function stopMove() {
+      moveDir = null;
+      clearInterval(moveInterval);
+    }
+
+    // Keyboard
+    document.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') startMove('left');
+      if (e.key === 'ArrowRight') startMove('right');
+    });
+    document.addEventListener('keyup', e => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') stopMove();
+    });
+
+    // ── OBSTACLES ─────────────────────────────────────────────────
+    function startObstacles() {
+      spawnObstacle();
+      obstacleInterval = setInterval(() => {
+        if (gameRunning) spawnObstacle();
+      }, obstacleSpeed);
+    }
+
+    function spawnObstacle() {
+      const panel = document.getElementById('skiPanel');
+      const container = document.getElementById('obstaclesContainer');
+      const panelW = panel.offsetWidth;
+
+      const obs = document.createElement('div');
+      obs.className = 'obstacle';
+      const leftPct = 5 + Math.random() * 80;
+      obs.style.left = leftPct + '%';
+      obs.style.top = '-60px';
+      obs.textContent = OBSTACLE_EMOJIS[Math.floor(Math.random() * OBSTACLE_EMOJIS.length)];
+
+      const duration = 2000 + Math.random() * 1000;
+      obs.style.animation = `fallDown ${duration}ms linear forwards`;
+      container.appendChild(obs);
+
+      // Collision check
+      const checkInterval = setInterval(() => {
+        if (!gameRunning) { clearInterval(checkInterval); obs.remove(); return; }
+
+        const obsRect = obs.getBoundingClientRect();
+        const skierEl = document.getElementById('skier');
+        const skierRect = skierEl.getBoundingClientRect();
+
+        // Check overlap (with some forgiveness)
+        const margin = 20;
+        if (
+          obsRect.bottom > skierRect.top + margin &&
+          obsRect.top < skierRect.bottom - margin &&
+          obsRect.right > skierRect.left + margin &&
+          obsRect.left < skierRect.right - margin
+        ) {
+          clearInterval(checkInterval);
+          obs.remove();
+          handleHit();
+        }
+      }, 50);
+
+      setTimeout(() => {
+        clearInterval(checkInterval);
+        if (obs.parentNode) obs.remove();
+      }, duration + 200);
+    }
+
+    function handleHit() {
+      if (!gameRunning) return;
+      hitCount++;
+      lives--;
+      triggerGlitch();
+      updateHUD();
+
+      if (lives <= 0) {
+        endGame(false);
+      }
+    }
+
+    function triggerGlitch() {
+      const g = document.getElementById('glitchOverlay');
+      const sl = document.getElementById('staticLabel');
+      g.classList.add('active');
+      sl.classList.add('show');
+      updateSignal();
+      setTimeout(() => {
+        g.classList.remove('active');
+        sl.classList.remove('show');
+      }, 800);
+    }
+
+    function updateSignal() {
+      const dots = document.querySelectorAll('.sig-dot');
+      const activeDots = Math.max(1, lives + 1);
+      dots.forEach((d, i) => {
+        d.className = 'sig-dot';
+        if (i < activeDots) {
+          if (activeDots >= 4) d.classList.add('full');
+          else if (activeDots === 3) d.classList.add('med');
+          else d.classList.add('low');
+        }
+      });
+
+      const labels = ['SIGNAL: CRITICAL', 'SIGNAL: WEAK', 'SIGNAL: OK', 'SIGNAL: GOOD', 'SIGNAL: STRONG'];
+      const connEl = document.getElementById('connLabel');
+      connEl.textContent = labels[Math.min(lives + 1, 4)];
+      connEl.style.color = lives <= 1 ? 'var(--red)' : lives === 2 ? 'var(--yellow)' : 'var(--green)';
+
+      const quals = ['360p · buffering...', '480p · unstable', '720p · ok', '1080p · HD'];
+      document.getElementById('connQuality').textContent = quals[Math.min(lives, 3)];
+      document.getElementById('connQuality').style.color = lives <= 1 ? 'var(--red)' : lives === 2 ? 'var(--yellow)' : 'var(--green)';
+    }
+
+    // ── QUESTIONS ─────────────────────────────────────────────────
+    function loadQuestion(idx) {
+      if (idx >= QUESTIONS.length) { endGame(true); return; }
+      answerLocked = false;
+      const q = QUESTIONS[idx];
+
+      document.getElementById('progressLabel').textContent = `שאלה ${idx + 1}/${QUESTIONS.length}`;
+      document.getElementById('progressFill').style.width = (idx / QUESTIONS.length * 100) + '%';
+      document.getElementById('questionText').textContent = q.q;
+
+      const grid = document.getElementById('answersGrid');
+      grid.innerHTML = '';
+      q.answers.forEach((ans, i) => {
+        const btn = document.createElement('button');
+        btn.className = 'ans-btn';
+        btn.textContent = ans;
+        btn.onclick = () => handleAnswer(i, btn);
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleAnswer(idx, btn) {
+      if (answerLocked || !gameRunning) return;
+      answerLocked = true;
+
+      const q = QUESTIONS[currentQ];
+      const allBtns = document.querySelectorAll('.ans-btn');
+
+      if (idx === q.correct) {
+        btn.classList.add('correct');
+        correctCount++;
+        score += 150;
+        showFeedback('✓ נכון!', 'var(--green)');
+        updateHUD();
+        setTimeout(() => {
+          currentQ++;
+          if (currentQ >= QUESTIONS.length) {
+            endGame(true);
+          } else {
+            loadQuestion(currentQ);
+          }
+        }, 1000);
+      } else {
+        btn.classList.add('wrong');
+        allBtns[q.correct].classList.add('correct');
+        showFeedback('✗ התשובה: ' + q.answers[q.correct], 'var(--red)');
+        setTimeout(() => {
+          currentQ++;
+          if (currentQ >= QUESTIONS.length) {
+            endGame(true);
+          } else {
+            loadQuestion(currentQ);
+          }
+        }, 1800);
+      }
+    }
+
+    function showFeedback(msg, color) {
+      const el = document.getElementById('feedbackFlash');
+      el.textContent = msg;
+      el.style.color = color;
+      el.style.borderColor = color;
+      el.style.opacity = '1';
+      el.style.animation = 'fadeInUp 0.2s ease forwards';
+      setTimeout(() => {
+        el.style.animation = 'fadeOut 0.4s ease forwards';
+        setTimeout(() => { el.style.opacity = '0'; }, 400);
+      }, 700);
+    }
+
+    // ── HUD ───────────────────────────────────────────────────────
+    function updateHUD() {
+      document.getElementById('scoreDisplay').textContent = score + ' pts';
+      const livesArr = ['', '❤️', '❤️❤️', '❤️❤️❤️'];
+      document.getElementById('livesDisplay').textContent = livesArr[Math.max(0, lives)];
+      updateSignal();
+    }
+
+    // ── END GAME ──────────────────────────────────────────────────
+    function endGame(completed) {
+      gameRunning = false;
+      clearInterval(obstacleInterval);
+      stopMove();
+
+      // Calculate score
+      const baseScore = correctCount * 150;
+      const hitPenalty = hitCount * 30;
+      const bonus = completed ? 200 : 0;
+      const finalScore = Math.max(0, baseScore - hitPenalty + bonus);
+      score = finalScore;
+
+      setTimeout(() => {
+        go('sResult');
+        showResult(finalScore, completed);
+      }, 600);
+    }
+
+    function showResult(finalScore, completed) {
+      let cls, title, funny, mood;
+
+      if (completed && hitCount === 0) {
+        cls = 'perfect'; title = '✦ FLAWLESS CONNECTION ✦';
+        funny = '🎿 החברותא הגיע לקו הגמר ללא פגיעה אחת. הסוגיה הושלמה. הזום מעולם לא היה חלק יותר.';
+        mood = '😄 גאה ומרוצה';
+      } else if (completed && hitCount <= 1) {
+        cls = 'good'; title = 'CONNECTION SYNCHRONIZED';
+        funny = 'החברותא נפגע פעם אחת בעץ אבל המשיך לדקלם. מסירות על גבול הפנאטיות.';
+        mood = '🙂 בסדר גמור';
+      } else if (completed) {
+        cls = 'ok'; title = 'PARTIAL SYNC';
+        funny = 'הסוגיה הושלמה. החברותא ישב שלוש פעמים בשלג. הוא אמר שזה "כפרות".';
+        mood = '😤 ניסה את כוחו';
+      } else if (correctCount >= 3) {
+        cls = 'ok'; title = 'SESSION TERMINATED';
+        funny = 'הזום נסגר באמצע. אבל ענית על ' + correctCount + ' שאלות – רשמי.';
+        mood = '😓 מאוכזב קצת';
+      } else {
+        cls = 'fail'; title = 'ZOOM_DISCONNECTED';
+        funny = '☠ החברותא בשלג, הזום מת, הסוגיה פתוחה. לפחות האוויר שם נקי.';
+        mood = '😤 כועס';
+      }
+
+      document.getElementById('rHdr').textContent = title;
+      document.getElementById('rHdr').className = `res-hdr ${cls}`;
+      document.getElementById('rFunny').textContent = funny;
+      document.getElementById('rBox').className = `res-box ${cls}`;
+
+      const col = cls === 'perfect' ? 'var(--yellow)' : cls === 'good' ? 'var(--green)' : cls === 'ok' ? 'var(--blue)' : 'var(--red)';
+      function sv(id, v) { const e = document.getElementById(id); e.textContent = v; e.style.color = col; }
+      sv('rAnswers', correctCount + '/' + QUESTIONS.length);
+      sv('rHits', hitCount + ' פגיעות');
+      sv('rConn', completed ? 'הושלם ✓' : 'נותק ✗');
+      sv('rMood', mood);
+
+      document.getElementById('rScore').textContent = `SCORE: ${finalScore} pts  ·  ${rank(finalScore)}`;
+      document.getElementById('nextBtn').style.display = finalScore >= 400 ? '' : 'none';
+
+      // Show dad feedback image based on score
+      const dadImg = document.getElementById('dadFeedback');
+      if (finalScore >= 800) {
+        dadImg.src = 'assets/images/dad-good.png';
+        dadImg.style.display = 'block';
+      } else if (finalScore >= 400) {
+        dadImg.src = 'assets/images/dad-okay.png';
+        dadImg.style.display = 'block';
+      } else {
+        dadImg.src = 'assets/images/dad-bad.png';
+        dadImg.style.display = 'block';
+      }
+
+      // Save score to team
+      if (typeof ScoreManager !== 'undefined') {
+        ScoreManager.saveScore('mission3', finalScore);
+        if (typeof ScoreSummary !== 'undefined' && finalScore >= 400) {
+          setTimeout(() => ScoreSummary.show('mission3', finalScore), 1000);
+        }
+      }
+    }
+
+    function rank(s) {
+      if (s >= 850) return 'LEGENDARY';
+      if (s >= 600) return 'ELITE';
+      if (s >= 350) return 'ADVANCED';
+      if (s >= 150) return 'ACCEPTABLE';
+      return 'FAILURE';
+    }
+
+    function retry() {
+      // Clean up obstacles
+      document.getElementById('obstaclesContainer').innerHTML = '';
+      go('sBrief');
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,819 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>מבצע אבא | משימה 01</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Heebo:wght@300;400;700;900&display=swap');
+
+    :root {
+      --green: #00ff41;
+      --green-dim: #00aa2a;
+      --green-dark: #003d0f;
+      --black: #0a0a0a;
+      --red: #ff2244;
+      --yellow: #ffd700;
+      --cyan: #00ffff;
+      --bg: #050a05;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--green);
+      font-family: 'Share Tech Mono', monospace;
+      min-height: 100vh;
+      overflow: hidden;
+      position: relative;
+    }
+
+    #matrixCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0.07;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    body::after {
+      content: '';
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+          rgba(0, 0, 0, 0.08) 2px, rgba(0, 0, 0, 0.08) 4px);
+      pointer-events: none;
+      z-index: 999;
+    }
+
+    /* ── SCREENS ── */
+    .screen {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 10;
+      transition: opacity 0.4s ease;
+    }
+
+    .screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* ══ BRIEFING SCREEN ══ */
+    .mission-badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      letter-spacing: 4px;
+      color: var(--green-dim);
+      margin-bottom: 10px;
+      animation: flicker 3s infinite;
+    }
+
+    .mission-title {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(20px, 3.5vw, 34px);
+      font-weight: 900;
+      color: var(--green);
+      text-align: center;
+      letter-spacing: 2px;
+      text-shadow: 0 0 20px var(--green), 0 0 40px var(--green-dim);
+      margin-bottom: 6px;
+    }
+
+    .mission-sub {
+      font-size: 11px;
+      color: var(--green-dim);
+      letter-spacing: 3px;
+      margin-bottom: 32px;
+      text-align: center;
+    }
+
+    .brief-box {
+      border: 1px solid var(--green-dim);
+      background: rgba(0, 255, 65, 0.03);
+      padding: 26px 30px;
+      max-width: 580px;
+      width: 100%;
+      margin-bottom: 32px;
+      position: relative;
+    }
+
+    .brief-box::before {
+      content: '[ MISSION BRIEF ]';
+      position: absolute;
+      top: -10px;
+      right: 20px;
+      background: var(--bg);
+      padding: 0 10px;
+      font-size: 11px;
+      color: var(--green-dim);
+      letter-spacing: 2px;
+    }
+
+    .brief-text {
+      font-family: 'Heebo', sans-serif;
+      font-size: 15px;
+      line-height: 2;
+      color: #aaffaa;
+      text-align: right;
+    }
+
+    .brief-text .hi {
+      color: var(--yellow);
+      font-weight: 700;
+    }
+
+    .brief-text .bad {
+      color: var(--red);
+      font-weight: 700;
+    }
+
+    .objective-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border: 1px solid rgba(0, 255, 65, 0.2);
+      background: rgba(0, 255, 65, 0.04);
+      font-family: 'Orbitron', monospace;
+    }
+
+    .obj-label {
+      color: var(--green-dim);
+      font-size: 10px;
+      letter-spacing: 2px;
+    }
+
+    .obj-value {
+      color: var(--yellow);
+      font-size: 18px;
+      font-weight: 700;
+      text-shadow: 0 0 10px var(--yellow);
+    }
+
+    .start-btn {
+      font-family: 'Orbitron', monospace;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--black);
+      background: var(--green);
+      border: none;
+      padding: 18px 56px;
+      cursor: pointer;
+      clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+      box-shadow: 0 0 30px var(--green), 0 4px 0 var(--green-dark);
+      transition: all 0.1s;
+    }
+
+    .start-btn:hover {
+      background: #00ff80;
+      transform: translateY(-2px);
+    }
+
+    .key-hint {
+      font-size: 11px;
+      color: var(--green-dim);
+      letter-spacing: 2px;
+      margin-top: 10px;
+    }
+
+    /* ══ GAME SCREEN ══ */
+    .clock-display {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(56px, 12vw, 104px);
+      font-weight: 900;
+      color: var(--green);
+      text-shadow: 0 0 10px var(--green), 0 0 30px var(--green), 0 0 60px var(--green-dim);
+      letter-spacing: 4px;
+      background: rgba(0, 20, 0, 0.6);
+      border: 2px solid var(--green-dim);
+      padding: 22px 38px;
+      position: relative;
+      transition: color 0.15s, border-color 0.15s, text-shadow 0.15s;
+      margin-bottom: 16px;
+    }
+
+    .clock-display.zone-close {
+      color: var(--yellow);
+      text-shadow: 0 0 10px var(--yellow), 0 0 30px var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    .clock-display.zone-now {
+      color: var(--cyan);
+      text-shadow: 0 0 10px var(--cyan), 0 0 40px var(--cyan);
+      border-color: var(--cyan);
+      animation: pulse 0.25s infinite;
+    }
+
+    .clock-label {
+      position: absolute;
+      top: -10px;
+      left: 16px;
+      background: var(--bg);
+      padding: 0 8px;
+      font-size: 10px;
+      letter-spacing: 3px;
+      color: var(--green-dim);
+    }
+
+    .clock-ms {
+      font-size: 0.3em;
+      opacity: 0.7;
+      vertical-align: super;
+    }
+
+    .target-row {
+      font-size: 13px;
+      color: var(--green-dim);
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .target-time {
+      font-family: 'Orbitron', monospace;
+      color: var(--yellow);
+      font-size: 20px;
+      text-shadow: 0 0 10px var(--yellow);
+    }
+
+    .status-line {
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--green-dim);
+      margin-bottom: 10px;
+      min-height: 18px;
+      text-align: center;
+      animation: flicker 4s infinite;
+    }
+
+    .stop-btn {
+      font-family: 'Orbitron', monospace;
+      font-size: 30px;
+      font-weight: 900;
+      letter-spacing: 6px;
+      color: var(--black);
+      background: var(--green);
+      border: none;
+      padding: 22px 64px;
+      cursor: pointer;
+      clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+      box-shadow: 0 0 30px var(--green), 0 4px 0 var(--green-dark);
+      transition: all 0.05s;
+      user-select: none;
+    }
+
+    .stop-btn:hover {
+      background: #00ff80;
+      transform: translateY(-2px);
+    }
+
+    .stop-btn:active {
+      transform: translateY(2px);
+    }
+
+    .stop-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ══ RESULT SCREEN ══ */
+    .result-header {
+      font-family: 'Orbitron', monospace;
+      font-size: clamp(20px, 4vw, 34px);
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 3px;
+      margin-bottom: 20px;
+    }
+
+    .result-header.success {
+      color: var(--green);
+      text-shadow: 0 0 20px var(--green);
+    }
+
+    .result-header.fail {
+      color: var(--red);
+      text-shadow: 0 0 20px var(--red);
+    }
+
+    .result-box {
+      border: 1px solid;
+      padding: 20px 28px;
+      max-width: 520px;
+      width: 100%;
+      margin-bottom: 18px;
+      font-size: 14px;
+      line-height: 2.2;
+    }
+
+    .result-box.success {
+      border-color: var(--green);
+      background: rgba(0, 255, 65, 0.04);
+    }
+
+    .result-box.fail {
+      border-color: var(--red);
+      background: rgba(255, 34, 68, 0.04);
+    }
+
+    .r-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .r-label {
+      color: var(--green-dim);
+      letter-spacing: 1px;
+    }
+
+    .r-value {
+      font-family: 'Orbitron', monospace;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .score-badge {
+      font-family: 'Orbitron', monospace;
+      font-size: 15px;
+      letter-spacing: 3px;
+      padding: 12px 28px;
+      border: 2px solid var(--yellow);
+      color: var(--yellow);
+      text-shadow: 0 0 10px var(--yellow);
+      background: rgba(255, 215, 0, 0.05);
+      margin-bottom: 24px;
+      text-align: center;
+    }
+
+    .dad-feedback {
+      max-width: 120px;
+      max-height: 120px;
+      margin: 16px auto;
+      opacity: 0.9;
+      filter: drop-shadow(0 0 20px rgba(0, 255, 65, 0.3));
+      object-fit: contain;
+      display: block;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .action-btn {
+      font-family: 'Orbitron', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      padding: 14px 36px;
+      cursor: pointer;
+      border: 2px solid;
+      background: transparent;
+      transition: all 0.2s;
+    }
+
+    .action-btn.retry {
+      color: var(--red);
+      border-color: var(--red);
+    }
+
+    .action-btn.retry:hover {
+      background: rgba(255, 34, 68, 0.15);
+      box-shadow: 0 0 20px var(--red);
+    }
+
+    .action-btn.next {
+      color: var(--yellow);
+      border-color: var(--yellow);
+    }
+
+    .action-btn.next:hover {
+      background: rgba(255, 215, 0, 0.1);
+      box-shadow: 0 0 20px var(--yellow);
+    }
+
+    /* ── FX ── */
+    .quake-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 0, 0, 0.15);
+      pointer-events: none;
+      z-index: 998;
+      opacity: 0;
+      transition: opacity 0.1s;
+    }
+
+    .quake-overlay.active {
+      opacity: 1;
+    }
+
+    .quake-counter {
+      position: fixed;
+      top: 20px;
+      left: 20px;
+      font-family: 'Orbitron', monospace;
+      font-size: 11px;
+      letter-spacing: 2px;
+      color: var(--red);
+      opacity: 0;
+      transition: opacity 0.3s;
+      z-index: 100;
+    }
+
+    .quake-counter.show {
+      opacity: 1;
+    }
+
+    @keyframes flicker {
+
+      0%,
+      95%,
+      100% {
+        opacity: 1
+      }
+
+      96% {
+        opacity: .4
+      }
+
+      97% {
+        opacity: 1
+      }
+
+      98% {
+        opacity: .2
+      }
+
+      99% {
+        opacity: 1
+      }
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .55
+      }
+    }
+
+    @keyframes bodyShake {
+
+      0%,
+      100% {
+        transform: translate(0, 0)
+      }
+
+      20% {
+        transform: translate(-7px, -3px)
+      }
+
+      40% {
+        transform: translate(7px, 2px)
+      }
+
+      60% {
+        transform: translate(-4px, -2px)
+      }
+
+      80% {
+        transform: translate(4px, 1px)
+      }
+    }
+
+    body.quaking {
+      animation: bodyShake 0.35s ease;
+    }
+  </style>
+</head>
+
+<body>
+
+  <canvas id="matrixCanvas"></canvas>
+  <div class="quake-overlay" id="quakeOverlay"></div>
+  <div class="quake-counter" id="quakeCounter"></div>
+
+  <!-- ══ SCREEN 1: BRIEFING ══ -->
+  <div class="screen" id="screenBrief">
+    <div class="mission-badge">// PROTOCOL: ABBA · MISSION_01 · PRIORITY: CRITICAL //</div>
+    <div class="mission-title">⏱ סנכרון שעונים אטומי</div>
+    <div class="mission-sub">ATOMIC_CLOCK_SYNC · SYNAGOGUE_UPLINK</div>
+
+    <div class="brief-box">
+      <p class="brief-text">
+        ה-<span class="hi">CO-SYSTEM OPERATOR</span> נדרש לסנכרן את שעון המציאות
+        עם שעת התפילה בבית הכנסת.<br><br>
+        לחץ <span class="hi">STOP</span> ברגע שהשעון יגיע בדיוק ל:
+      </p>
+      <div class="objective-row">
+        <span class="obj-label">TARGET</span>
+        <span class="obj-value">06:30:00.000</span>
+        <span class="obj-label">SYNAGOGUE ARRIVAL</span>
+      </div>
+      <p class="brief-text" style="margin-top:16px">
+        כל שנייה של <span class="bad">איחור</span> גורמת לרעידת אדמה קלה
+        במרחב-זמן המשפחתי.<br>
+        <span class="hi">השעון רץ מהר מאוד – תהיו מוכנים!</span>
+      </p>
+    </div>
+
+    <button class="start-btn" onclick="startMission()">▶ START MISSION</button>
+    <div class="key-hint">[ SPACE / ENTER להפעלה ]</div>
+  </div>
+
+  <!-- ══ SCREEN 2: GAME ══ -->
+  <div class="screen hidden" id="screenGame">
+    <div class="mission-badge">// MISSION_01 · ATOMIC CLOCK SYNC · RUNNING //</div>
+
+    <div class="clock-display" id="clockDisplay">
+      <span class="clock-label">CURRENT_TIME</span>
+      <span id="timeDisplay">00:00:00</span><span class="clock-ms" id="msDisplay">.000</span>
+    </div>
+
+    <div class="target-row">
+      <span>TARGET →</span>
+      <span class="target-time">06:30:00.000</span>
+    </div>
+
+    <div class="status-line" id="statusLine">// PRESS STOP TO FREEZE TIME //</div>
+    <button class="stop-btn" id="stopBtn" onclick="stopClock()">⬛ STOP</button>
+    <div class="key-hint" style="margin-top:12px; color:var(--green-dim)">[ SPACE / ENTER ]</div>
+  </div>
+
+  <!-- ══ SCREEN 3: RESULT ══ -->
+  <div class="screen hidden" id="screenResult">
+    <div class="result-header" id="resultHeader"></div>
+    <img id="dadFeedback" class="dad-feedback" style="display:none" />
+
+    <div class="result-box" id="resultBox">
+      <div class="r-row">
+        <span class="r-label">TARGET_TIME</span>
+        <span class="r-value" style="color:var(--yellow)">06:30:00.000</span>
+      </div>
+      <div class="r-row">
+        <span class="r-label">YOUR_TIME</span>
+        <span class="r-value" id="yourTimeVal"></span>
+      </div>
+      <div class="r-row">
+        <span class="r-label">DELTA</span>
+        <span class="r-value" id="deltaVal"></span>
+      </div>
+      <div class="r-row">
+        <span class="r-label">ACCURACY</span>
+        <span class="r-value" id="accuracyVal"></span>
+      </div>
+      <div class="r-row" id="seismicRow" style="display:none">
+        <span class="r-label">SEISMIC_LOG</span>
+        <span class="r-value" id="seismicMsg" style="color:var(--red);font-size:12px"></span>
+      </div>
+    </div>
+
+    <div class="score-badge" id="scoreBadge"></div>
+
+    <div class="btn-row">
+      <button class="action-btn retry" onclick="retryGame()">↺ TRY AGAIN</button>
+      <button class="action-btn next" id="nextBtn" style="display:none" onclick="nextMission()">MISSION 02 → ☕</button>
+    </div>
+  </div>
+
+  <script src="js/score-manager.js"></script>
+  <script src="js/score-summary.js"></script>
+  <script>
+    // ── Matrix Rain ──────────────────────────────────────
+    const canvas = document.getElementById('matrixCanvas');
+    const ctx = canvas.getContext('2d');
+    function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+    resize(); window.addEventListener('resize', resize);
+    const chars = 'אבגדהוזחטיכלמנסעפצקרשת01アイウ<>{}=+-*/|&%$!?';
+    let drops = [];
+    function initDrops() { drops = Array(Math.floor(canvas.width / 16)).fill(1); }
+    initDrops(); window.addEventListener('resize', initDrops);
+    setInterval(() => {
+      ctx.fillStyle = 'rgba(5,10,5,0.05)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = '#00ff41'; ctx.font = '13px Share Tech Mono';
+      drops.forEach((y, i) => {
+        ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 16, y * 16);
+        if (y * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+        drops[i]++;
+      });
+    }, 50);
+
+    // ── State ──────────────────────────────────────────────
+    const TARGET_MS = (6 * 3600 + 30 * 60) * 1000; // 06:30:00.000
+    const TICK_SPEED = 85; // ms advanced per frame – fast & exciting
+    let currentMs = 0, clockInterval = null, stopped = false, activeScreen = 'brief';
+
+    function pad(n, l = 2) { return String(Math.floor(Math.abs(n))).padStart(l, '0'); }
+    function msToTime(ms) {
+      const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000),
+        s = Math.floor((ms % 60000) / 1000), mill = ms % 1000;
+      return { str: `${pad(h)}:${pad(m)}:${pad(s)}`, msStr: `.${pad(mill, 3)}` };
+    }
+
+    function showScreen(id) {
+      ['screenBrief', 'screenGame', 'screenResult'].forEach(s =>
+        document.getElementById(s).classList.toggle('hidden', s !== id));
+      activeScreen = id;
+    }
+
+    // ── Mission ────────────────────────────────────────────
+    function startMission() { showScreen('screenGame'); launchClock(false); }
+
+    function launchClock(isRetry) {
+      stopped = false;
+      document.getElementById('stopBtn').disabled = false;
+      document.getElementById('clockDisplay').className = 'clock-display';
+      document.getElementById('statusLine').textContent = '// PRESS STOP TO FREEZE TIME //';
+      // Always start 5–9 seconds before target
+      const offset = isRetry
+        ? (Math.floor(Math.random() * 3000) + 4000)  // 4–7 sec before
+        : (Math.floor(Math.random() * 4000) + 5000); // 5–9 sec before
+      currentMs = TARGET_MS - offset;
+      clearInterval(clockInterval);
+      clockInterval = setInterval(tick, 16);
+    }
+
+    function tick() {
+      if (stopped) return;
+      currentMs += TICK_SPEED;
+      if (currentMs >= 86400000) currentMs = 0;
+      const t = msToTime(currentMs);
+      document.getElementById('timeDisplay').textContent = t.str;
+      document.getElementById('msDisplay').textContent = t.msStr;
+
+      const delta = currentMs - TARGET_MS;
+      const abs = Math.abs(delta);
+      const disp = document.getElementById('clockDisplay');
+      const stat = document.getElementById('statusLine');
+
+      if (abs < 500) {
+        disp.className = 'clock-display zone-now';
+        stat.textContent = '// ⚡ עכשיו! NOW! NOW! ⚡ //';
+      } else if (abs < 3000 && currentMs < TARGET_MS + 3000) {
+        disp.className = 'clock-display zone-close';
+        stat.textContent = '// ⚠ APPROACHING TARGET ⚠ //';
+      } else {
+        disp.className = 'clock-display';
+        stat.textContent = delta > 6000
+          ? '// PASSED TARGET – CYCLING BACK //'
+          : '// PRESS STOP TO FREEZE TIME //';
+      }
+
+      // Auto-cycle if went too far past target
+      if (delta > 15000) {
+        currentMs = TARGET_MS - (Math.floor(Math.random() * 3000) + 5000);
+      }
+    }
+
+    // ── Stop ───────────────────────────────────────────────
+    function stopClock() {
+      if (stopped) return;
+      stopped = true;
+      clearInterval(clockInterval);
+      document.getElementById('stopBtn').disabled = true;
+      const deltaMs = Math.abs(currentMs - TARGET_MS);
+      setTimeout(() => showResult(deltaMs), 250);
+    }
+
+    // ── Result ─────────────────────────────────────────────
+    function showResult(deltaMs) {
+      showScreen('screenResult');
+      const t = msToTime(currentMs);
+      document.getElementById('yourTimeVal').textContent = t.str + t.msStr;
+      document.getElementById('deltaVal').textContent = `${Math.floor(deltaMs / 1000)}s`;
+
+      // Score based on whole seconds only – milliseconds don't count
+      const deltaS = Math.floor(deltaMs / 1000);
+      let score, label, cls, acc, seismic;
+      if (deltaS === 0) { score = 1000; label = '✦ ATOMIC PRECISION ✦'; cls = 'success'; acc = '100%'; seismic = null; }
+      else if (deltaS === 1) { score = 900; label = 'PROTOCOL SYNCHRONIZED'; cls = 'success'; acc = '99%'; seismic = null; }
+      else if (deltaS === 2) { score = 750; label = 'ACCEPTABLE DEVIATION'; cls = 'success'; acc = '95%'; seismic = 'רעידה קלה נרשמה...'; }
+      else if (deltaS <= 5) { score = 500; label = 'TIMING DRIFT DETECTED'; cls = 'fail'; acc = '80%'; seismic = 'זעזוע! הכיסאות רעדו בבית הכנסת'; }
+      else if (deltaS <= 10) { score = 250; label = 'CRITICAL TIMING ERROR'; cls = 'fail'; acc = '55%'; seismic = '⚠ הרב הסתכל לכיוון הדלת'; }
+      else { score = 0; label = 'REALITY COLLAPSE'; cls = 'fail'; acc = 'ERROR'; seismic = '☠ מרחב-זמן קרס. ניסיון נוסף.'; }
+
+      document.getElementById('resultHeader').textContent = label;
+      document.getElementById('resultHeader').className = `result-header ${cls}`;
+      document.getElementById('resultBox').className = `result-box ${cls}`;
+      const vc = cls === 'success' ? 'var(--green)' : 'var(--red)';
+      document.getElementById('yourTimeVal').style.color = vc;
+      document.getElementById('deltaVal').style.color = deltaMs < 1500 ? 'var(--green)' : 'var(--red)';
+      document.getElementById('accuracyVal').textContent = acc;
+      document.getElementById('accuracyVal').style.color = vc;
+      document.getElementById('scoreBadge').textContent = `SCORE: ${score} pts  ·  ${rank(score)}`;
+
+      const sr = document.getElementById('seismicRow');
+      if (seismic) {
+        sr.style.display = '';
+        document.getElementById('seismicMsg').textContent = seismic;
+        triggerQuake(deltaMs);
+      } else { sr.style.display = 'none'; }
+
+      document.getElementById('nextBtn').style.display = score >= 500 ? '' : 'none';
+
+      // Show dad feedback image based on score
+      const dadImg = document.getElementById('dadFeedback');
+      if (score >= 900) {
+        dadImg.src = 'assets/images/dad-good.png';
+        dadImg.style.display = 'block';
+      } else if (score >= 500) {
+        dadImg.src = 'assets/images/dad-okay.png';
+        dadImg.style.display = 'block';
+      } else {
+        dadImg.src = 'assets/images/dad-bad.png';
+        dadImg.style.display = 'block';
+      }
+
+      // Save score to team
+      if (typeof ScoreManager !== 'undefined') {
+        ScoreManager.saveScore('mission1', score);
+
+        // Show score summary with celebration
+        if (typeof ScoreSummary !== 'undefined' && score >= 500) {
+          setTimeout(() => ScoreSummary.show('mission1', score), 1000);
+        }
+      }
+    }
+
+    function rank(s) {
+      if (s >= 1000) return 'LEGENDARY';
+      if (s >= 900) return 'ELITE';
+      if (s >= 750) return 'ADVANCED';
+      if (s >= 500) return 'ACCEPTABLE';
+      if (s >= 250) return 'BELOW_THRESHOLD';
+      return 'FAILURE';
+    }
+
+    function triggerQuake(deltaMs) {
+      const lvl = deltaMs < 1500 ? 1 : deltaMs < 4000 ? 2 : deltaMs < 12000 ? 3 : 4;
+      const msgs = ['', '⚠ MINOR TREMOR', '🌍 SEISMIC ACTIVITY', '🌍🌍 SEISMIC ALERT', '☠ REALITY COLLAPSE'];
+      const counter = document.getElementById('quakeCounter');
+      const overlay = document.getElementById('quakeOverlay');
+      counter.textContent = msgs[lvl];
+      counter.classList.add('show');
+      overlay.classList.add('active');
+      document.body.classList.add('quaking');
+      setTimeout(() => { overlay.classList.remove('active'); document.body.classList.remove('quaking'); }, 350 * lvl);
+      setTimeout(() => counter.classList.remove('show'), 2500);
+    }
+
+    function retryGame() {
+      document.getElementById('seismicRow').style.display = 'none';
+      showScreen('screenGame');
+      launchClock(true);
+    }
+
+    function nextMission() {
+      location.href = 'mission2_coffee.html';
+    }
+
+    // ── Keyboard ───────────────────────────────────────────
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' || e.code === 'Enter') {
+        e.preventDefault();
+        if (activeScreen === 'brief') startMission();
+        else if (activeScreen === 'screenGame' && !stopped) stopClock();
+      }
+    });
+  </script>
+</body>
+
+</html>

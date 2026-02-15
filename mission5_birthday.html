@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבצע אבא | משימה 05 - Meeting Point</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Heebo:wght@300;400;700;900&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --green: #00ff41;
+            --green-dim: #00aa2a;
+            --cyan: #00ffff;
+            --yellow: #ffd700;
+            --red: #ff2244;
+            --bg: #050a05;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--green);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.07;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            z-index: 10;
+            transition: opacity 0.4s ease;
+            overflow-y: auto;
+        }
+
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .badge {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 4px;
+            color: var(--green-dim);
+            margin-bottom: 10px;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(24px, 4vw, 36px);
+            font-weight: 900;
+            color: var(--green);
+            text-align: center;
+            text-shadow: 0 0 20px var(--green);
+            margin-bottom: 6px;
+        }
+
+        .subtitle {
+            font-size: 11px;
+            color: var(--green-dim);
+            letter-spacing: 3px;
+            margin-bottom: 32px;
+            text-align: center;
+        }
+
+        .brief-box {
+            border: 1px solid var(--green-dim);
+            background: rgba(0, 255, 65, 0.03);
+            padding: 26px 30px;
+            max-width: 600px;
+            width: 100%;
+            margin-bottom: 32px;
+        }
+
+        .brief-text {
+            font-family: 'Heebo', sans-serif;
+            font-size: 15px;
+            line-height: 2;
+            color: #aaffaa;
+            text-align: right;
+        }
+
+        .hi {
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        .bad {
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        .start-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 16px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--bg);
+            background: var(--green);
+            border: none;
+            padding: 14px 40px;
+            cursor: pointer;
+            box-shadow: 0 0 20px var(--green);
+            transition: all 0.2s;
+        }
+
+        .start-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px var(--green);
+        }
+
+        /* GAME SCREEN */
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            position: relative;
+        }
+
+        .road-container {
+            background: linear-gradient(90deg, rgba(0, 50, 0, 0.3) 0%, rgba(0, 100, 50, 0.1) 50%, rgba(0, 50, 0, 0.3) 100%);
+            border: 2px solid var(--green-dim);
+            height: 400px;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .lane {
+            position: absolute;
+            width: 100%;
+            height: 25%;
+            border-bottom: 1px dashed rgba(0, 255, 65, 0.2);
+        }
+
+        .lane:nth-child(1) {
+            top: 12.5%;
+        }
+
+        .lane:nth-child(2) {
+            top: 37.5%;
+        }
+
+        .lane:nth-child(3) {
+            top: 62.5%;
+        }
+
+        .intersection-zone {
+            position: absolute;
+            left: 45%;
+            top: 0;
+            width: 10%;
+            height: 100%;
+            background: rgba(0, 255, 255, 0.05);
+            border-left: 2px dashed var(--cyan);
+            border-right: 2px dashed var(--cyan);
+        }
+
+        .car {
+            position: absolute;
+            font-size: 48px;
+            transition: top 0.2s ease-out;
+            filter: drop-shadow(0 0 10px var(--cyan));
+            z-index: 5;
+        }
+
+        .car1 {
+            left: 5%;
+        }
+
+        .car2 {
+            left: 85%;
+        }
+
+        .instructions {
+            background: rgba(0, 255, 65, 0.05);
+            border: 1px solid var(--green-dim);
+            padding: 15px;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .inst-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            color: var(--cyan);
+            margin-bottom: 8px;
+        }
+
+        .key-hint {
+            font-family: 'Orbitron', monospace;
+            color: var(--yellow);
+            font-size: 20px;
+            margin: 5px 0;
+        }
+
+        .status {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px;
+            color: var(--cyan);
+            text-align: center;
+            margin-top: 10px;
+            letter-spacing: 2px;
+        }
+
+        .timer {
+            font-family: 'Orbitron', monospace;
+            font-size: 28px;
+            color: var(--yellow);
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px var(--yellow);
+        }
+
+        /* RESULT SCREEN */
+        .result-header {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(20px, 3vw, 28px);
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 20px;
+            letter-spacing: 2px;
+        }
+
+        .result-header.success {
+            color: var(--green);
+            text-shadow: 0 0 20px var(--green);
+        }
+
+        .result-header.fail {
+            color: var(--red);
+            text-shadow: 0 0 20px var(--red);
+        }
+
+        .result-box {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid var(--green-dim);
+            padding: 30px;
+            max-width: 600px;
+            width: 100%;
+            margin-bottom: 20px;
+        }
+
+        .result-text {
+            font-family: 'Heebo', sans-serif;
+            font-size: 16px;
+            line-height: 1.8;
+            color: #aaffaa;
+            text-align: right;
+            margin-bottom: 20px;
+        }
+
+        .score-badge {
+            font-family: 'Orbitron', monospace;
+            font-size: 24px;
+            color: var(--yellow);
+            text-align: center;
+            margin-bottom: 30px;
+            letter-spacing: 2px;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .action-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            padding: 12px 32px;
+            cursor: pointer;
+            border: 2px solid;
+            background: transparent;
+            transition: all 0.3s;
+        }
+
+        .action-btn.retry {
+            color: var(--red);
+            border-color: var(--red);
+        }
+
+        .action-btn.retry:hover {
+            background: rgba(255, 51, 68, 0.15);
+        }
+
+        .action-btn.menu {
+            color: var(--cyan);
+            border-color: var(--cyan);
+        }
+
+        .action-btn.menu:hover {
+            background: rgba(0, 255, 255, 0.1);
+        }
+
+        .action-btn.next {
+            color: var(--yellow);
+            border-color: var(--yellow);
+        }
+
+        .action-btn.next:hover {
+            background: rgba(255, 215, 0, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <!-- BRIEFING SCREEN -->
+    <div class="screen" id="screenBrief">
+        <div class="badge">// PROTOCOL: ABBA · MISSION_05 · PRIORITY: FAMILY //</div>
+        <div class="title">🏁 Meeting Point</div>
+        <div class="subtitle">FAMILY_GATHERING · SYNCHRONIZATION_PROTOCOL</div>
+
+        <div class="brief-box">
+            <p class="brief-text">
+                ה-<span class="hi">CO-SYSTEM</span> מתכונן למפגש המשפחתי.<br><br>
+                שני כלי רכב בדרך למסעדה:
+            </p>
+            <p class="brief-text" style="margin-right: 20px;">
+                🚗 <span class="hi">רכב 1</span> (שלך): אבא + בן בדרך<br>
+                🚙 <span class="hi">רכב 2</span> (אוטומטי): בן + אישה
+            </p>
+            <p class="brief-text">
+                <span class="hi">המשימה:</span> לתזמן את המפגש!<br><br>
+                הרכבים נוסעים אוטומטית אחד כנגד השני.<br>
+                <span class="hi">שלוט בנתיב</span> של הרכב שלך (↑↓) כדי שתפגוש את הרכב השני <span class="hi">באזור
+                    הצומת</span> (האזור הכחול באמצע).<br><br>
+                הרכב האוטומטי משנה <span class="hi">נתיבים ומהירות</span> - צריך להגיב מהר!<br><br>
+                יש לך <span class="hi">3 ניסיונות</span> להפגש באזור הצומת.<br><br>
+                <span class="bad">זהירות:</span> פספוס = איחור לארוחה!
+            </p>
+        </div>
+
+        <button class="start-btn" onclick="startGame()">▶ START MISSION</button>
+    </div>
+
+    <!-- GAME SCREEN -->
+    <div class="screen hidden" id="screenGame">
+        <div class="badge">// MISSION_05 · CAR_SYNC · ACTIVE //</div>
+
+        <div class="game-container">
+            <div class="timer" id="timer">3</div>
+
+            <div class="road-container" id="roadContainer">
+                <div class="intersection-zone"></div>
+                <div class="lane"></div>
+                <div class="lane"></div>
+                <div class="lane"></div>
+                <div class="car car1" id="car1">🚗</div>
+                <div class="car car2" id="car2">🚙</div>
+            </div>
+
+            <div class="instructions">
+                <div class="inst-title">שליטה: חצים ↑↓ או W/S</div>
+                <div class="key-hint">↑ / ↓</div>
+                <div style="font-size:11px;color:var(--green-dim);margin-top:5px;">שלוט בגובה הרכב שלך</div>
+            </div>
+
+            <div class="status" id="status">// הכן את עצמך //</div>
+        </div>
+    </div>
+
+    <!-- RESULT SCREEN -->
+    <div class="screen hidden" id="screenResult">
+        <div class="result-header" id="resultHeader"></div>
+        <div class="result-box">
+            <div class="result-text" id="resultText"></div>
+        </div>
+        <div class="score-badge" id="scoreBadge"></div>
+        <div class="btn-row">
+            <button class="action-btn menu" onclick="location.href='index.html'">↩ MENU</button>
+            <button class="action-btn retry" onclick="retry()">↺ TRY AGAIN</button>
+            <button class="action-btn next" id="nextBtn" style="display:none"
+                onclick="location.href='index.html'">CELEBRATION → 🎂</button>
+        </div>
+    </div>
+
+    <script src="js/score-manager.js"></script>
+    <script src="js/score-summary.js"></script>
+    <script src="js/final-celebration.js"></script>
+    <script>
+        // ── Matrix Rain ──────────────────────────────────────
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const chars = 'אבגדהוזחטיכלמנסעפצקרשת01';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(5,10,5,0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // ── Game Logic ──────────────────────────────────────
+        let activeScreen = 'screenBrief';
+        let gameRunning = false;
+        let car1Lane = 1; // 0=top, 1=middle, 2=bottom
+        let car2Lane = 1;
+        let car1Progress = 0;
+        let car2Progress = 100;
+        let car1Speed = 1.5;
+        let car2Speed = 1.5;
+        let attempts = 0;
+        let maxAttempts = 3;
+        let meetingPoints = [];
+        let nextLaneChange = 0;
+
+        const LANES = [20, 45, 70]; // % positions
+
+        function showScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.add('hidden'));
+            document.getElementById(id).classList.remove('hidden');
+            activeScreen = id;
+        }
+
+        function startGame() {
+            showScreen('screenGame');
+            let countdown = 3;
+            document.getElementById('timer').textContent = countdown;
+            document.getElementById('status').textContent = '// הכן את עצמך //';
+
+            const countInterval = setInterval(() => {
+                countdown--;
+                if (countdown > 0) {
+                    document.getElementById('timer').textContent = countdown;
+                } else {
+                    clearInterval(countInterval);
+                    document.getElementById('timer').textContent = 'GO!';
+                    setTimeout(() => {
+                        document.getElementById('timer').style.display = 'none';
+                        launchGame();
+                    }, 500);
+                }
+            }, 1000);
+        }
+
+        function launchGame() {
+            gameRunning = true;
+            car1Lane = 1;
+            car2Lane = 1;
+            car1Progress = 0;
+            car2Progress = 100;
+            car1Speed = 1.2 + Math.random() * 0.6;
+            car2Speed = 1.2 + Math.random() * 0.6;
+            attempts = 0;
+            meetingPoints = [];
+            nextLaneChange = 2 + Math.random() * 3;
+
+            document.getElementById('car1').style.top = LANES[car1Lane] + '%';
+            document.getElementById('car2').style.top = LANES[car2Lane] + '%';
+
+            document.getElementById('status').textContent = `// ניסיונות: ${attempts}/${maxAttempts} //`;
+            updateGame();
+        }
+
+        function updateGame() {
+            if (!gameRunning) return;
+
+            // Move cars
+            car1Progress += car1Speed * 0.08;
+            car2Progress -= car2Speed * 0.08;
+
+            // Random speed changes
+            if (Math.random() < 0.01) {
+                car1Speed = 1.2 + Math.random() * 0.8;
+            }
+            if (Math.random() < 0.01) {
+                car2Speed = 1.2 + Math.random() * 0.8;
+            }
+
+            // Car 2 auto lane changes
+            nextLaneChange -= 0.016;
+            if (nextLaneChange <= 0) {
+                const newLane = Math.floor(Math.random() * 3);
+                if (newLane !== car2Lane) {
+                    car2Lane = newLane;
+                    document.getElementById('car2').style.top = LANES[car2Lane] + '%';
+                }
+                nextLaneChange = 2 + Math.random() * 3;
+            }
+
+            // Update positions
+            document.getElementById('car1').style.left = car1Progress + '%';
+            document.getElementById('car2').style.left = car2Progress + '%';
+
+            // Check for meeting in intersection (45-55%)
+            if (car1Progress >= 45 && car1Progress <= 55 && car2Progress >= 45 && car2Progress <= 55) {
+                // They're both in the intersection zone
+                const sameLane = car1Lane === car2Lane;
+                meetingPoints.push({ sameLane, car1Lane, car2Lane });
+                attempts++;
+
+                if (sameLane) {
+                    // Success!
+                    gameRunning = false;
+                    endGame(true);
+                    return;
+                }
+
+                // Missed - reset for next attempt
+                if (attempts >= maxAttempts) {
+                    gameRunning = false;
+                    endGame(false);
+                    return;
+                }
+
+                // Reset positions
+                car1Progress = 0;
+                car2Progress = 100;
+                car1Speed = 1.2 + Math.random() * 0.6;
+                car2Speed = 1.2 + Math.random() * 0.6;
+                document.getElementById('status').textContent = `// ניסיונות: ${attempts}/${maxAttempts} //`;
+            }
+
+            // Restart if cars passed completely
+            if (car1Progress > 100 || car2Progress < 0) {
+                car1Progress = 0;
+                car2Progress = 100;
+            }
+
+            requestAnimationFrame(updateGame);
+        }
+
+        function endGame(success) {
+            let score, header, text;
+
+            if (success) {
+                if (attempts === 1) {
+                    score = 1000;
+                    header = '✦ PERFECT SYNC ✦';
+                    text = '🎉 מפגש מושלם בניסיון הראשון! שני הרכבים הגיעו לצומת באותו נתיב בדיוק. האבא והמשפחה נפגשים, מחליפים ברכות, וממשיכים לחגיגה. הקינוח מובטח!';
+                } else if (attempts === 2) {
+                    score = 800;
+                    header = 'EXCELLENT TIMING';
+                    text = '👍 מעולה! הצלחת בניסיון השני. זה דרש תיזמון טוב והרבה ריכוז. המפגש קרה והכל בסדר!';
+                } else {
+                    score = 600;
+                    header = 'MEETING ACHIEVED';
+                    text = '😅 בניסיון השלישי הצלחת! זה היה קצת מאתגר, אבל בסוף הגעת. המשפחה שמחה שהגעת!';
+                }
+            } else {
+                score = 200;
+                header = 'COORDINATION FAILED';
+                text = '❌ לא הצלחת לתזמן את המפגש! שלושת הניסיונות נגמרו. הרכבים פספסו אחד את השני בכל פעם. ננסה שוב?';
+            }
+
+            showResult(score, header, text, success);
+        }
+
+        function showResult(score, header, text, success) {
+            showScreen('screenResult');
+
+            document.getElementById('resultHeader').textContent = header;
+            document.getElementById('resultHeader').className = 'result-header ' + (success ? 'success' : 'fail');
+            document.getElementById('resultText').textContent = text;
+            document.getElementById('scoreBadge').textContent = `SCORE: ${score} pts · ${rank(score)}`;
+            document.getElementById('nextBtn').style.display = score >= 600 ? '' : 'none';
+
+            // Save score
+            if (typeof ScoreManager !== 'undefined') {
+                ScoreManager.saveScore('mission5', score);
+
+                // Always show celebration after mission 5
+                if (typeof FinalCelebration !== 'undefined') {
+                    setTimeout(() => FinalCelebration.show(), 1500);
+                }
+
+                // Also show score summary if score is good
+                if (typeof ScoreSummary !== 'undefined' && score >= 600) {
+                    setTimeout(() => ScoreSummary.show('mission5', score), 1000);
+                }
+            }
+        }
+
+        function rank(s) {
+            if (s >= 1000) return 'LEGENDARY';
+            if (s >= 800) return 'ELITE';
+            if (s >= 600) return 'ADVANCED';
+            if (s >= 200) return 'ACCEPTABLE';
+            return 'FAILURE';
+        }
+
+        function retry() {
+            document.getElementById('timer').style.display = 'block';
+            gameRunning = false;
+            showScreen('screenBrief');
+        }
+
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (activeScreen === 'screenGame' && gameRunning) {
+                if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                    e.preventDefault();
+                    car1Lane = Math.max(0, car1Lane - 1);
+                    document.getElementById('car1').style.top = LANES[car1Lane] + '%';
+                } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                    e.preventDefault();
+                    car1Lane = Math.min(2, car1Lane + 1);
+                    document.getElementById('car1').style.top = LANES[car1Lane] + '%';
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

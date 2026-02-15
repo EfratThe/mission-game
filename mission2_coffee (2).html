@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>מבצע אבא | משימה 02 – מעבדת הדלק הגרעיני</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Heebo:wght@300;400;700;900&display=swap');
+  :root {
+    --green:#00ff41; --green-dim:#00aa2a; --green-dark:#003d0f;
+    --black:#0a0a0a; --red:#ff2244; --yellow:#ffd700;
+    --cyan:#00ffff; --orange:#ff8c00; --bg:#050a05;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--bg);color:var(--green);font-family:'Share Tech Mono',monospace;min-height:100vh;overflow-x:hidden;}
+  #mc{position:fixed;top:0;left:0;width:100%;height:100%;opacity:.05;pointer-events:none;z-index:0;}
+  body::after{content:'';position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,.07) 2px,rgba(0,0,0,.07) 4px);pointer-events:none;z-index:999;}
+  .screen{position:fixed;top:0;left:0;width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;z-index:10;transition:opacity .4s;overflow-y:auto;}
+  .screen.hidden{opacity:0;pointer-events:none;}
+  .badge{font-family:'Orbitron',monospace;font-size:11px;letter-spacing:4px;color:var(--green-dim);margin-bottom:8px;text-align:center;animation:flicker 3s infinite;}
+  .title{font-family:'Orbitron',monospace;font-size:clamp(18px,3vw,28px);font-weight:900;color:var(--green);text-align:center;letter-spacing:2px;text-shadow:0 0 20px var(--green);margin-bottom:6px;}
+  .sub{font-size:11px;color:var(--green-dim);letter-spacing:3px;margin-bottom:24px;text-align:center;}
+  .brief-box{border:1px solid var(--green-dim);background:rgba(0,255,65,.03);padding:22px 28px;max-width:560px;width:100%;margin-bottom:28px;position:relative;}
+  .brief-box::before{content:'[ MISSION BRIEF ]';position:absolute;top:-10px;right:20px;background:var(--bg);padding:0 10px;font-size:11px;color:var(--green-dim);letter-spacing:2px;}
+  .bt{font-family:'Heebo',sans-serif;font-size:14px;line-height:2;color:#aaffaa;text-align:right;}
+  .hi{color:var(--yellow);font-weight:700;} .bad{color:var(--red);font-weight:700;}
+  .start-btn{font-family:'Orbitron',monospace;font-size:16px;font-weight:900;letter-spacing:6px;color:var(--black);background:var(--green);border:none;padding:16px 52px;cursor:pointer;clip-path:polygon(10px 0%,100% 0%,calc(100% - 10px) 100%,0% 100%);box-shadow:0 0 30px var(--green);transition:all .1s;}
+  .start-btn:hover{background:#00ff80;transform:translateY(-2px);}
+  .game-layout{display:flex;flex-direction:column;align-items:center;width:100%;max-width:900px;gap:12px;}
+  .step-bar{width:100%;border:1px solid var(--green-dim);background:rgba(0,255,65,.03);padding:10px 20px;display:flex;justify-content:space-between;align-items:center;font-size:12px;flex-wrap:wrap;gap:8px;}
+  .steps{display:flex;gap:8px;align-items:center;}
+  .step{padding:4px 14px;border:1px solid;font-family:'Orbitron',monospace;font-size:10px;letter-spacing:2px;transition:all .3s;}
+  .step.active{border-color:var(--yellow);color:var(--yellow);background:rgba(255,215,0,.07);}
+  .step.done{border-color:var(--green);color:var(--green);background:rgba(0,255,65,.07);}
+  .step.inactive{border-color:#333;color:#444;}
+  .room-wrapper{position:relative;width:100%;max-width:900px;border:1px solid var(--green-dim);background:rgba(0,255,65,.02);overflow:hidden;}
+  .room-wrapper svg{display:block;width:100%;height:auto;}
+  .zone{position:absolute;cursor:pointer;border:2px dashed transparent;border-radius:4px;transition:all .2s;display:flex;align-items:flex-end;justify-content:center;padding-bottom:4px;}
+  .zone:hover{border-color:rgba(255,215,0,.7);background:rgba(255,215,0,.07);}
+  .zone.sel-seat{border-color:var(--cyan);background:rgba(0,255,255,.09);border-style:solid;}
+  .zone.sel-coffee{border-color:var(--orange);background:rgba(255,140,0,.09);border-style:solid;}
+  .zone.pulse{animation:zonePulse 1.6s infinite;}
+  .zone-lbl{font-family:'Orbitron',monospace;font-size:9px;letter-spacing:1px;color:rgba(255,215,0,.9);background:rgba(5,10,5,.88);padding:2px 7px;pointer-events:none;white-space:nowrap;}
+  .marker{position:absolute;pointer-events:none;z-index:20;font-size:26px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 8px currentColor);}
+  .feedback-bar{width:100%;max-width:900px;border:1px solid var(--green-dim);background:rgba(0,255,65,.03);padding:12px 20px;min-height:50px;display:flex;align-items:center;justify-content:center;font-family:'Heebo',sans-serif;font-size:15px;color:var(--green-dim);text-align:center;transition:all .3s;letter-spacing:1px;}
+  .feedback-bar.on{color:var(--yellow);border-color:var(--yellow);background:rgba(255,215,0,.04);}
+  .confirm-btn{font-family:'Orbitron',monospace;font-size:14px;font-weight:700;letter-spacing:4px;color:var(--black);background:var(--yellow);border:none;padding:14px 44px;cursor:pointer;clip-path:polygon(8px 0%,100% 0%,calc(100% - 8px) 100%,0% 100%);box-shadow:0 0 20px var(--yellow);display:none;transition:all .1s;}
+  .confirm-btn.show{display:block;}
+  .confirm-btn:hover{transform:translateY(-2px);}
+  .res-hdr{font-family:'Orbitron',monospace;font-size:clamp(18px,3.5vw,30px);font-weight:900;text-align:center;letter-spacing:3px;margin-bottom:6px;}
+  .res-hdr.perfect{color:var(--yellow);text-shadow:0 0 20px var(--yellow);}
+  .res-hdr.good{color:var(--green);text-shadow:0 0 20px var(--green);}
+  .res-hdr.ok{color:var(--cyan);text-shadow:0 0 20px var(--cyan);}
+  .res-hdr.fail{color:var(--red);text-shadow:0 0 20px var(--red);}
+  .funny{font-family:'Heebo',sans-serif;font-size:15px;color:#aaffaa;text-align:center;margin-bottom:20px;max-width:520px;line-height:1.9;}
+  .res-box{border:1px solid;padding:18px 26px;max-width:520px;width:100%;margin-bottom:18px;font-size:13px;line-height:2.3;}
+  .res-box.perfect{border-color:var(--yellow);background:rgba(255,215,0,.04);}
+  .res-box.good{border-color:var(--green);background:rgba(0,255,65,.04);}
+  .res-box.ok{border-color:var(--cyan);background:rgba(0,255,255,.04);}
+  .res-box.fail{border-color:var(--red);background:rgba(255,34,68,.04);}
+  .r-row{display:flex;justify-content:space-between;align-items:center;}
+  .rl{color:var(--green-dim);letter-spacing:1px;} .rv{font-family:'Orbitron',monospace;font-weight:700;font-size:14px;}
+  .score-badge{font-family:'Orbitron',monospace;font-size:15px;letter-spacing:3px;padding:12px 28px;border:2px solid var(--yellow);color:var(--yellow);text-shadow:0 0 10px var(--yellow);background:rgba(255,215,0,.05);margin-bottom:22px;text-align:center;}
+  .btn-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;}
+  .abtn{font-family:'Orbitron',monospace;font-size:12px;font-weight:700;letter-spacing:3px;padding:12px 32px;cursor:pointer;border:2px solid;background:transparent;transition:all .2s;}
+  .abtn.retry{color:var(--red);border-color:var(--red);}
+  .abtn.retry:hover{background:rgba(255,34,68,.15);box-shadow:0 0 20px var(--red);}
+  .abtn.next{color:var(--yellow);border-color:var(--yellow);}
+  .abtn.next:hover{background:rgba(255,215,0,.1);box-shadow:0 0 20px var(--yellow);}
+  .hint{font-size:11px;color:var(--green-dim);letter-spacing:2px;margin-top:8px;}
+  @keyframes flicker{0%,95%,100%{opacity:1}96%{opacity:.4}97%{opacity:1}98%{opacity:.2}99%{opacity:1}}
+  @keyframes zonePulse{0%,100%{border-color:rgba(255,215,0,.25)}50%{border-color:rgba(255,215,0,.9);background:rgba(255,215,0,.07)}}
+</style>
+</head>
+<body>
+<canvas id="mc"></canvas>
+
+<!-- ══ BRIEF ══ -->
+<div class="screen" id="sBrief">
+  <div class="badge">// PROTOCOL: ABBA · MISSION_02 · FUEL_LAB //</div>
+  <div class="title">☕ מעבדת הדלק הגרעיני</div>
+  <div class="sub">COFFEE_PLACEMENT · POST_PRAYER_PROTOCOL</div>
+  <div class="brief-box">
+    <p class="bt">
+      ה-<span class="hi">CO-SYSTEM OPERATOR</span> חזר מהתפילה.<br>
+      המערכת דורשת אספרסו מיידי – אך <span class="bad">המיקום קריטי.</span><br><br>
+      <span class="hi">שלב א':</span> בחר איפה אבא יושב.<br>
+      <span class="hi">שלב ב':</span> בחר איפה מניחים את כוס האספרסו.<br><br>
+      מיקום מושלם = <span class="hi">קפה חם בדיוק בהישג יד. 1000 נקודות.</span><br>
+      מיקום שגוי = <span class="bad">תוצאות בלתי צפויות.</span>
+    </p>
+  </div>
+  <button class="start-btn" onclick="go('sGame')">▶ START MISSION</button>
+  <div class="hint" style="margin-top:10px">[ תבחרו בחוכמה ]</div>
+</div>
+
+<!-- ══ GAME ══ -->
+<div class="screen hidden" id="sGame">
+  <div class="game-layout">
+    <div class="badge">// MISSION_02 · LIVING ROOM SCAN · ACTIVE //</div>
+    <div class="step-bar">
+      <div class="steps">
+        <div class="step active" id="st1">שלב 1: מקום ישיבה</div>
+        <div style="color:var(--green-dim)">→</div>
+        <div class="step inactive" id="st2">שלב 2: מקום קפה</div>
+      </div>
+      <div id="stStat" style="font-size:11px;color:var(--green-dim);letter-spacing:2px">// לחץ על מקום לבחור //</div>
+    </div>
+
+    <!-- ROOM SVG – side view, accurate to photo -->
+    <div class="room-wrapper" id="roomWrap">
+      <svg viewBox="0 0 900 440" xmlns="http://www.w3.org/2000/svg">
+        <!-- BG wall -->
+        <rect width="900" height="440" fill="#080f08"/>
+        <!-- Floor -->
+        <rect x="0" y="355" width="900" height="85" fill="#0b160b"/>
+        <line x1="0" y1="355" x2="900" y2="355" stroke="#163016" stroke-width="2"/>
+        <!-- Floor tiles (matches photo - light terrazzo) -->
+        <line x1="0"   y1="375" x2="900" y2="375" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="0"   y1="395" x2="900" y2="395" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="0"   y1="418" x2="900" y2="418" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="150" y1="355" x2="150" y2="440" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="300" y1="355" x2="300" y2="440" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="450" y1="355" x2="450" y2="440" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="600" y1="355" x2="600" y2="440" stroke="#0d1d0d" stroke-width="1"/>
+        <line x1="750" y1="355" x2="750" y2="440" stroke="#0d1d0d" stroke-width="1"/>
+        <!-- Wall subtle lines -->
+        <line x1="0" y1="100" x2="900" y2="100" stroke="#0d200d" stroke-width="1" opacity="0.4"/>
+        <line x1="0" y1="200" x2="900" y2="200" stroke="#0d200d" stroke-width="1" opacity="0.4"/>
+        <line x1="0" y1="300" x2="900" y2="300" stroke="#0d200d" stroke-width="1" opacity="0.4"/>
+
+        <!-- ══ POÄNG ROCKING CHAIR (far left) ══ -->
+        <!-- Wooden frame arcs -->
+        <path d="M 45 355 Q 38 300 55 240" fill="none" stroke="#3a2a10" stroke-width="5" stroke-linecap="round"/>
+        <path d="M 130 355 Q 138 300 120 240" fill="none" stroke="#3a2a10" stroke-width="5" stroke-linecap="round"/>
+        <!-- Seat pad -->
+        <rect x="48" y="280" width="80" height="75" rx="6" fill="#2a2a1a" stroke="#3a3a20" stroke-width="1.5"/>
+        <!-- Back pad -->
+        <rect x="52" y="195" width="74" height="95" rx="6" fill="#2a2a1a" stroke="#3a3a20" stroke-width="1.5"/>
+        <!-- Armrests -->
+        <path d="M 40 265 Q 55 258 88 260" fill="none" stroke="#3a2a10" stroke-width="4" stroke-linecap="round"/>
+        <path d="M 136 265 Q 120 258 88 260" fill="none" stroke="#3a2a10" stroke-width="4" stroke-linecap="round"/>
+        <!-- Rocker base -->
+        <path d="M 30 355 Q 88 340 148 355" fill="none" stroke="#3a2a10" stroke-width="5" stroke-linecap="round"/>
+        <text x="88" y="184" fill="#1a5020" font-family="monospace" font-size="10" text-anchor="middle" letter-spacing="2">[ ZONE_A ]</text>
+        <text x="88" y="196" fill="#1a5020" font-family="monospace" font-size="9"  text-anchor="middle" letter-spacing="1">POÄNG CHAIR</text>
+
+        <!-- ══ VINTAGE PHONE TABLE (small, between chair and sofa) ══ -->
+        <!-- Table top -->
+        <rect x="170" y="290" width="75" height="65" rx="3" fill="#1a1205" stroke="#4a3010" stroke-width="1.5"/>
+        <!-- Table legs (dark wood) -->
+        <rect x="175" y="355" width="8"  height="14" rx="1" fill="#120d02" stroke="#4a3010" stroke-width="1"/>
+        <rect x="230" y="355" width="8"  height="14" rx="1" fill="#120d02" stroke="#4a3010" stroke-width="1"/>
+        <!-- Cross brace -->
+        <line x1="175" y1="385" x2="238" y2="385" stroke="#4a3010" stroke-width="1.5"/>
+        <!-- VINTAGE PHONE on table (yellow/cream, rotary) -->
+        <rect x="180" y="272" width="50" height="22" rx="4" fill="#c8b840" stroke="#a09020" stroke-width="1.5"/>
+        <!-- Handset -->
+        <path d="M 182 272 Q 180 260 185 254 Q 195 250 205 254 Q 210 256 210 272" fill="none" stroke="#a09020" stroke-width="2.5"/>
+        <!-- Dial -->
+        <circle cx="210" cy="283" r="9"  fill="#b0a030" stroke="#a09020" stroke-width="1.5"/>
+        <circle cx="210" cy="283" r="4"  fill="#a09020"/>
+        <text x="207" y="268" fill="#a09020" font-family="monospace" font-size="8" text-anchor="middle" letter-spacing="1">PHONE</text>
+        <text x="207" y="309" fill="#4a4a19" font-family="monospace" font-size="8" text-anchor="middle" letter-spacing="1">SIDE_TBL</text>
+        <text x="207" y="278" fill="#1a4a1a" font-family="monospace" font-size="9" text-anchor="middle" letter-spacing="2" y="265">[ ZONE_D ]</text>
+        <text x="207" y="264" fill="#1a5a1a" font-family="monospace" font-size="9" text-anchor="middle" letter-spacing="2">[ ZONE_D ]</text>
+
+        <!-- ══ SOFA – 3-seater, straight (cream/beige) ══ -->
+        <!-- Base -->
+        <rect x="275" y="235" width="590" height="118" rx="8" fill="#1e1e10" stroke="#303020" stroke-width="1.5"/>
+        <!-- Back cushions (3) -->
+        <rect x="280" y="168" width="180" height="76" rx="6" fill="#222212" stroke="#303020" stroke-width="1.5"/>
+        <rect x="470" y="168" width="180" height="76" rx="6" fill="#222212" stroke="#303020" stroke-width="1.5"/>
+        <rect x="660" y="168" width="196" height="76" rx="6" fill="#222212" stroke="#303020" stroke-width="1.5"/>
+        <!-- Seat cushions (3) -->
+        <rect x="281" y="241" width="178" height="104" rx="4" fill="#1c1c0e" stroke="#2a2a18" stroke-width="1"/>
+        <rect x="469" y="241" width="178" height="104" rx="4" fill="#1c1c0e" stroke="#2a2a18" stroke-width="1"/>
+        <rect x="657" y="241" width="198" height="104" rx="4" fill="#1c1c0e" stroke="#2a2a18" stroke-width="1"/>
+        <!-- Left arm -->
+        <rect x="275" y="168" width="20"  height="185" rx="4" fill="#2a2a18" stroke="#303020" stroke-width="1.5"/>
+        <!-- Right arm -->
+        <rect x="855" y="235" width="20"  height="118" rx="4" fill="#2a2a18" stroke="#303020" stroke-width="1.5"/>
+        <!-- Sofa legs -->
+        <rect x="285" y="353" width="14" height="12" rx="2" fill="#181808" stroke="#303020" stroke-width="1"/>
+        <rect x="500" y="353" width="14" height="12" rx="2" fill="#181808" stroke="#303020" stroke-width="1"/>
+        <rect x="720" y="353" width="14" height="12" rx="2" fill="#181808" stroke="#303020" stroke-width="1"/>
+        <rect x="848" y="353" width="14" height="12" rx="2" fill="#181808" stroke="#303020" stroke-width="1"/>
+        <text x="570" y="158" fill="#1a5020" font-family="monospace" font-size="10" text-anchor="middle" letter-spacing="2">[ ZONE_B · SOFA_LEFT ] ←→ [ ZONE_C · SOFA_RIGHT ]</text>
+
+        <!-- ══ LOW WOODEN TABLE (center-front, big) ══ -->
+        <!-- Table top – wood color -->
+        <rect x="155" y="345" width="590" height="30" rx="3" fill="#2a1f08" stroke="#3a2a0a" stroke-width="1.5"/>
+        <!-- Metal leg left -->
+        <rect x="165" y="375" width="12" height="35" rx="2" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1"/>
+        <!-- Metal leg right -->
+        <rect x="720" y="375" width="12" height="35" rx="2" fill="#1a1a1a" stroke="#2a2a2a" stroke-width="1"/>
+
+        <!-- Plants on table -->
+        <!-- Pot 1 -->
+        <rect x="320" y="305" width="38" height="42" rx="4" fill="#1a2a0a" stroke="#285518" stroke-width="1.5"/>
+        <ellipse cx="339" cy="305" rx="20" ry="6" fill="#162408" stroke="#285518" stroke-width="1"/>
+        <path d="M 339 305 Q 322 282 315 265" fill="none" stroke="#1a6a10" stroke-width="3"/>
+        <path d="M 339 305 Q 352 278 358 262" fill="none" stroke="#1a6a10" stroke-width="3"/>
+        <path d="M 339 305 Q 335 278 328 260" fill="none" stroke="#1a6a10" stroke-width="3"/>
+        <!-- Pot 2 -->
+        <rect x="400" y="300" width="42" height="47" rx="4" fill="#1e2e0e" stroke="#285518" stroke-width="1.5"/>
+        <ellipse cx="421" cy="300" rx="22" ry="6" fill="#162408" stroke="#285518" stroke-width="1"/>
+        <path d="M 421 300 Q 402 274 395 256" fill="none" stroke="#1a6a10" stroke-width="3"/>
+        <path d="M 421 300 Q 438 272 445 255" fill="none" stroke="#1a6a10" stroke-width="3"/>
+        <path d="M 421 300 Q 416 274 408 256" fill="none" stroke="#1a6a10" stroke-width="3"/>
+        <!-- Basket of oranges -->
+        <ellipse cx="260" cy="343" rx="35" ry="12" fill="#1a1005" stroke="#3a2005" stroke-width="1.5"/>
+        <rect x="230" y="315" width="60"  height="30" rx="4" fill="#1a1205" stroke="#3a2005" stroke-width="1.5"/>
+        <circle cx="252" cy="315" r="9"  fill="#cc6600" stroke="#aa4400" stroke-width="1"/>
+        <circle cx="268" cy="313" r="9"  fill="#cc6600" stroke="#aa4400" stroke-width="1"/>
+        <circle cx="259" cy="325" r="8"  fill="#cc6600" stroke="#aa4400" stroke-width="1"/>
+        <!-- Table zone label -->
+        <text x="450" y="395" fill="#2a3a1a" font-family="monospace" font-size="9" text-anchor="middle" letter-spacing="1">[ TABLE_ZONE_E ]</text>
+
+        <!-- Wall outlet -->
+        <rect x="310" y="55" width="22" height="32" rx="2" fill="#0e1e0e" stroke="#1a3a1a" stroke-width="1.5"/>
+        <circle cx="316" cy="65" r="3" fill="#1a3a1a"/>
+        <circle cx="326" cy="65" r="3" fill="#1a3a1a"/>
+        <rect x="314" y="72" width="14" height="8" rx="1" fill="#1a3a1a"/>
+      </svg>
+
+      <!-- ── SEAT ZONES ── -->
+      <!-- Zone A: Poäng chair (left) -->
+      <div class="zone pulse" id="zSA" style="left:1%;top:40%;width:16%;height:57%" data-type="seat" data-id="poang" onclick="pick('seat','poang',this)">
+        <span class="zone-lbl">כיסא פואנג</span>
+      </div>
+      <!-- Zone B: Left side of sofa -->
+      <div class="zone pulse" id="zSB" style="left:30%;top:36%;width:22%;height:58%" data-type="seat" data-id="sofaleft" onclick="pick('seat','sofaleft',this)">
+        <span class="zone-lbl">ספה – שמאל</span>
+      </div>
+      <!-- Zone C: Right side of sofa -->
+      <div class="zone pulse" id="zSC" style="left:55%;top:36%;width:35%;height:58%" data-type="seat" data-id="sofaright" onclick="pick('seat','sofaright',this)">
+        <span class="zone-lbl">ספה – ימין</span>
+      </div>
+
+      <!-- ── COFFEE ZONES (hidden until seat picked) ── -->
+      <!-- Zone D: Phone side table (THE correct spot) -->
+      <div class="zone" id="zCD" style="left:18%;top:62%;width:10%;height:30%;display:none" data-type="coffee" data-id="phonetable" onclick="pick('coffee','phonetable',this)">
+        <span class="zone-lbl">שולחן הטלפון</span>
+      </div>
+      <!-- Zone E: Big wooden table -->
+      <div class="zone" id="zCE" style="left:17%;top:76%;width:66%;height:18%;display:none" data-type="coffee" data-id="woodtable" onclick="pick('coffee','woodtable',this)">
+        <span class="zone-lbl">שולחן האמצע</span>
+      </div>
+      <!-- Zone F: Sofa armrest -->
+      <div class="zone" id="zCF" style="left:30%;top:50%;width:5%;height:22%;display:none" data-type="coffee" data-id="armrest" onclick="pick('coffee','armrest',this)">
+        <span class="zone-lbl">משענת יד</span>
+      </div>
+      <!-- Zone G: Floor -->
+      <div class="zone" id="zCG" style="left:50%;top:84%;width:18%;height:12%;display:none" data-type="coffee" data-id="floor" onclick="pick('coffee','floor',this)">
+        <span class="zone-lbl">הרצפה</span>
+      </div>
+
+      <!-- Markers -->
+      <div class="marker" id="mSeat"   style="display:none;color:#00ffff">🪑</div>
+      <div class="marker" id="mCoffee" style="display:none;color:#ff8c00">☕</div>
+    </div>
+
+    <div class="feedback-bar" id="fbBar">// בחר מיקום ישיבה כדי להתחיל //</div>
+    <button class="confirm-btn" id="confirmBtn" onclick="doConfirm()">✓ CONFIRM SELECTION</button>
+  </div>
+</div>
+
+<!-- ══ RESULT ══ -->
+<div class="screen hidden" id="sResult">
+  <div class="badge">// MISSION_02 · RESULT · COFFEE_STATUS //</div>
+  <div class="res-hdr" id="rHdr"></div>
+  <div class="funny"   id="rFunny"></div>
+  <div class="res-box" id="rBox">
+    <div class="r-row"><span class="rl">SEAT_SELECTION</span>  <span class="rv" id="rSeat"></span></div>
+    <div class="r-row"><span class="rl">COFFEE_PLACEMENT</span><span class="rv" id="rCoffee"></span></div>
+    <div class="r-row"><span class="rl">ERGONOMICS</span>      <span class="rv" id="rErgo"></span></div>
+    <div class="r-row"><span class="rl">FUEL_EFFICIENCY</span> <span class="rv" id="rFuel"></span></div>
+  </div>
+  <div class="score-badge" id="rScore"></div>
+  <div class="btn-row">
+    <button class="abtn retry" onclick="retry()">↺ TRY AGAIN</button>
+    <button class="abtn next" id="nextBtn" style="display:none" onclick="alert('🌍 MISSION 03 – קרוב בקרוב!')">MISSION 03 → 🌍</button>
+  </div>
+</div>
+
+<script>
+// Matrix
+const cv=document.getElementById('mc'),cx=cv.getContext('2d');
+function rsz(){cv.width=window.innerWidth;cv.height=window.innerHeight;}rsz();window.addEventListener('resize',rsz);
+const ch='אבגדהוזחטיכלמנסעפצקרשת01<>{}=+-|&%$!?';let dr=[];
+function idr(){dr=Array(Math.floor(cv.width/16)).fill(1);}idr();window.addEventListener('resize',idr);
+setInterval(()=>{cx.fillStyle='rgba(5,10,5,0.05)';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#00ff41';cx.font='13px Share Tech Mono';
+dr.forEach((y,i)=>{cx.fillText(ch[Math.floor(Math.random()*ch.length)],i*16,y*16);if(y*16>cv.height&&Math.random()>.975)dr[i]=0;dr[i]++;});},50);
+
+function go(id){['sBrief','sGame','sResult'].forEach(s=>document.getElementById(s).classList.toggle('hidden',s!==id));}
+
+let selSeat=null,selCoffee=null,phase='seat';
+
+const SN={poang:'כיסא פואנג',sofaleft:'ספה – שמאל',sofaright:'ספה – ימין'};
+const CN={phonetable:'שולחן הטלפון',woodtable:'שולחן האמצע',armrest:'משענת יד',floor:'הרצפה'};
+
+// All 12 outcomes
+const OUT={
+  poang:{
+    phonetable:{s:1000,c:'perfect',t:'✦ ATOMIC PRECISION ✦',        f:'🎯 מושלם! כיסא הפואנג ממש ליד שולחן הטלפון – הקפה תמיד בהישג יד. שיטת אבא הקנונית.',  e:'100%',u:'100%'},
+    woodtable: {s:450, c:'ok',     t:'LONG RANGE FUELING',           f:'שולחן האמצע רחוק מהכיסא. אפשרי – אבל כל לגימה דורשת משלחת.',                           e:'55%', u:'60%'},
+    armrest:   {s:200, c:'fail',   t:'STRUCTURAL INSTABILITY',       f:'⚠ כיסא פואנג + קפה על המשענת = ניסוי פיזיקה. הניסוי לא יסתיים טוב.',                   e:'20%', u:'30%'},
+    floor:     {s:0,   c:'fail',   t:'GRAVITY_ERROR',                f:'☠ הקפה על הרצפה. הרובוט-שואב מגיש ערעור. גם הטלפון הווינטג\' מאוכזב.',                e:'0%',  u:'0%'},
+  },
+  sofaleft:{
+    phonetable:{s:750, c:'good',   t:'GOOD POSITIONING',             f:'לא רע! הספה קרובה לשולחן הטלפון. רק צריך להתמתח קצת ימינה.',                            e:'78%', u:'80%'},
+    woodtable: {s:500, c:'ok',     t:'ACCEPTABLE – CENTRAL',         f:'שולחן האמצע – פתרון סביר. אבל בין הצמחים לסל התפוזים? צפוף שם.',                        e:'60%', u:'65%'},
+    armrest:   {s:150, c:'fail',   t:'SPILL_RISK HIGH',              f:'⚠ קפה על משענת הספה השמאלית. הסיכויים לשפיכה: 94.7%.',                                   e:'18%', u:'25%'},
+    floor:     {s:0,   c:'fail',   t:'CRITICAL ERROR',               f:'☠ לא. הרצפה היא לא שולחן. זה נכון בכל הגלקסיות.',                                       e:'0%',  u:'0%'},
+  },
+  sofaright:{
+    phonetable:{s:400, c:'ok',     t:'SUBOPTIMAL ROUTING',           f:'שולחן הטלפון מצד שמאל, אבא בצד ימין של הספה. יש כאן עלויות תחבורה פנים-ספה.',           e:'50%', u:'55%'},
+    woodtable: {s:550, c:'ok',     t:'CENTRAL PLACEMENT',            f:'ספה ימין + שולחן אמצע = פתרון סביר. הצמחים עלולים לקבל קפה בטעות.',                     e:'65%', u:'68%'},
+    armrest:   {s:100, c:'fail',   t:'RIGHT_ARM VIOLATION',          f:'⚠ קפה על משענת ימין? הספה הזאת שמרה שקט 20 שנה. אל תתגרה בה.',                          e:'12%', u:'20%'},
+    floor:     {s:0,   c:'fail',   t:'SYSTEM_COLLAPSE',              f:'☠ הרצפה. שוב. האם ל-AI יש מה להוסיף? לא. גם לא.',                                       e:'0%',  u:'0%'},
+  }
+};
+
+function pick(type,id,el){
+  if(type==='seat'&&phase!=='seat')return;
+  if(type==='coffee'&&phase!=='coffee')return;
+  const fb=document.getElementById('fbBar');
+  if(type==='seat'){
+    document.querySelectorAll('[data-type="seat"]').forEach(z=>z.classList.remove('sel-seat','pulse'));
+    el.classList.add('sel-seat'); selSeat=id;
+    placeMarker('mSeat',el);
+    fb.textContent=`✓ ישיבה: ${SN[id]}  |  עכשיו בחר איפה לשים את הקפה`;
+    fb.classList.add('on');
+    ['zCD','zCE','zCF','zCG'].forEach(z=>{const e=document.getElementById(z);e.style.display='';e.classList.add('pulse');});
+    document.getElementById('st1').className='step done';
+    document.getElementById('st2').className='step active';
+    document.getElementById('stStat').textContent='// בחר מיקום קפה //';
+    phase='coffee';
+  } else {
+    document.querySelectorAll('[data-type="coffee"]').forEach(z=>z.classList.remove('sel-coffee'));
+    el.classList.add('sel-coffee'); selCoffee=id;
+    placeMarker('mCoffee',el);
+    fb.textContent=`✓ ישיבה: ${SN[selSeat]}  ·  ☕ קפה: ${CN[id]}`;
+    document.getElementById('st2').className='step done';
+    document.getElementById('stStat').textContent='// לחץ CONFIRM //';
+    document.getElementById('confirmBtn').classList.add('show');
+    phase='done';
+  }
+}
+
+function placeMarker(mId,zone){
+  const m=document.getElementById(mId);
+  const zr=zone.getBoundingClientRect(),wr=document.getElementById('roomWrap').getBoundingClientRect();
+  m.style.display='block';
+  m.style.left=(zr.left-wr.left+zr.width/2)+'px';
+  m.style.top=(zr.top-wr.top+zr.height/2)+'px';
+}
+
+function doConfirm(){
+  if(!selSeat||!selCoffee)return;
+  const o=OUT[selSeat][selCoffee];
+  go('sResult');
+  document.getElementById('rHdr').textContent=o.t;
+  document.getElementById('rHdr').className=`res-hdr ${o.c}`;
+  document.getElementById('rFunny').textContent=o.f;
+  document.getElementById('rBox').className=`res-box ${o.c}`;
+  const col=o.c==='perfect'?'var(--yellow)':o.c==='good'?'var(--green)':o.c==='ok'?'var(--cyan)':'var(--red)';
+  function sv(id,v){const e=document.getElementById(id);e.textContent=v;e.style.color=col;}
+  sv('rSeat',SN[selSeat]);sv('rCoffee',CN[selCoffee]);sv('rErgo',o.e);sv('rFuel',o.u);
+  document.getElementById('rScore').textContent=`SCORE: ${o.s} pts  ·  ${rank(o.s)}`;
+  document.getElementById('nextBtn').style.display=o.s>=400?'':'none';
+}
+
+function rank(s){if(s>=1000)return'LEGENDARY';if(s>=700)return'ELITE';if(s>=450)return'ADVANCED';if(s>=200)return'ACCEPTABLE';return'FAILURE';}
+
+function retry(){
+  selSeat=selCoffee=null;phase='seat';go('sGame');
+  document.querySelectorAll('.zone').forEach(z=>z.classList.remove('sel-seat','sel-coffee','pulse'));
+  document.querySelectorAll('[data-type="seat"]').forEach(z=>{z.classList.add('pulse');z.style.display='';});
+  ['zCD','zCE','zCF','zCG'].forEach(id=>document.getElementById(id).style.display='none');
+  ['mSeat','mCoffee'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('confirmBtn').classList.remove('show');
+  document.getElementById('fbBar').textContent='// בחר מיקום ישיבה כדי להתחיל //';
+  document.getElementById('fbBar').classList.remove('on');
+  document.getElementById('st1').className='step active';
+  document.getElementById('st2').className='step inactive';
+  document.getElementById('stStat').textContent='// לחץ על מקום לבחור //';
+}
+</script>
+</body>
+</html>

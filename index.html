@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מבצע אבא | Mission Abba</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Heebo:wght@300;400;700;900&display=swap');
+
+        :root {
+            --green: #00ff41;
+            --green-dim: #00aa2a;
+            --green-dark: #003d0f;
+            --black: #0a0a0a;
+            --red: #ff2244;
+            --yellow: #ffd700;
+            --cyan: #00ffff;
+            --bg: #050a05;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--green);
+            font-family: 'Share Tech Mono', monospace;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.07;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+                    rgba(0, 0, 0, 0.08) 2px, rgba(0, 0, 0, 0.08) 4px);
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 50px;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: clamp(32px, 6vw, 56px);
+            font-weight: 900;
+            color: var(--green);
+            text-shadow: 0 0 30px var(--green), 0 0 60px var(--green-dim);
+            letter-spacing: 4px;
+            margin-bottom: 10px;
+            animation: flicker 3s infinite;
+        }
+
+        .subtitle {
+            font-family: 'Heebo', sans-serif;
+            font-size: clamp(14px, 2.5vw, 18px);
+            color: var(--green-dim);
+            letter-spacing: 2px;
+        }
+
+        .missions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 24px;
+            max-width: 1200px;
+            width: 100%;
+            margin-bottom: 30px;
+        }
+
+        .mission-card {
+            background: rgba(0, 255, 65, 0.03);
+            border: 1px solid var(--green-dim);
+            padding: 24px;
+            position: relative;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .mission-card:hover {
+            background: rgba(0, 255, 65, 0.08);
+            border-color: var(--green);
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+            transform: translateY(-4px);
+        }
+
+        .mission-card::before {
+            content: attr(data-mission);
+            position: absolute;
+            top: -10px;
+            right: 20px;
+            background: var(--bg);
+            padding: 0 10px;
+            font-size: 11px;
+            color: var(--green-dim);
+            letter-spacing: 2px;
+            font-family: 'Orbitron', monospace;
+        }
+
+        .mission-icon {
+            font-size: 48px;
+            text-align: center;
+            margin-bottom: 16px;
+            filter: drop-shadow(0 0 10px var(--green));
+        }
+
+        .mission-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--green);
+            text-align: center;
+            margin-bottom: 12px;
+            letter-spacing: 1px;
+        }
+
+        .mission-desc {
+            font-family: 'Heebo', sans-serif;
+            font-size: 14px;
+            line-height: 1.8;
+            color: #aaffaa;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .start-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--black);
+            background: var(--green);
+            border: none;
+            padding: 12px 28px;
+            cursor: pointer;
+            clip-path: polygon(8px 0%, 100% 0%, calc(100% - 8px) 100%, 0% 100%);
+            box-shadow: 0 0 20px var(--green);
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .start-btn:hover {
+            background: #00ff80;
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px var(--green);
+        }
+
+        .footer {
+            font-size: 11px;
+            color: var(--green-dim);
+            letter-spacing: 2px;
+            text-align: center;
+            animation: flicker 4s infinite;
+        }
+
+        @keyframes flicker {
+
+            0%,
+            95%,
+            100% {
+                opacity: 1
+            }
+
+            96% {
+                opacity: .4
+            }
+
+            97% {
+                opacity: 1
+            }
+
+            98% {
+                opacity: .2
+            }
+
+            99% {
+                opacity: 1
+            }
+        }
+
+        .team-bar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            background: rgba(0, 255, 65, 0.05);
+            border-bottom: 1px solid var(--green-dim);
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .team-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .team-icon {
+            font-size: 24px;
+        }
+
+        .team-name {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 1px;
+        }
+
+        .team-score {
+            font-size: 12px;
+            color: var(--green-dim);
+        }
+
+        .team-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 2px;
+            color: var(--green);
+            background: transparent;
+            border: 1px solid var(--green-dim);
+            padding: 8px 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .team-btn:hover {
+            border-color: var(--green);
+            background: rgba(0, 255, 65, 0.1);
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div id="teamBar" class="team-bar" style="display:none">
+        <div class="team-info">
+            <span class="team-icon" id="teamIcon"></span>
+            <div>
+                <div class="team-name" id="teamName"></div>
+                <div class="team-score" id="teamScore">TOTAL: 0 pts</div>
+            </div>
+        </div>
+        <div style="display:flex;gap:12px">
+            <button class="team-btn" onclick="location.href='leaderboard.html'">🏆 LEADERBOARD</button>
+            <button class="team-btn" onclick="location.href='team-selection.html'">CHANGE TEAM</button>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">מבצע אבא</h1>
+            <p class="subtitle">MISSION ABBA · PROTOCOL ENGAGE</p>
+        </div>
+
+        <div class="missions-grid">
+            <div class="mission-card" data-mission="// MISSION_01 //"
+                onclick="location.href='mission1_stop_the_clock.html'">
+                <div class="mission-icon">⏱</div>
+                <h2 class="mission-title">סנכרון שעונים אטומי</h2>
+                <p class="mission-desc">סנכרן את שעון המציאות עם שעת התפילה. כל שנייה קריטית!</p>
+                <button class="start-btn">▶ START MISSION</button>
+            </div>
+
+            <div class="mission-card" data-mission="// MISSION_02 //" onclick="location.href='mission2_coffee.html'">
+                <div class="mission-icon">☕</div>
+                <h2 class="mission-title">מעבדת הדלק הגרעיני</h2>
+                <p class="mission-desc">בחר את המקום המושלם לאבא ולכוס הקפה. ארגונומיה קריטית!</p>
+                <button class="start-btn">▶ START MISSION</button>
+            </div>
+
+            <div class="mission-card" data-mission="// MISSION_03 //" onclick="location.href='mission3_chevruta.html'">
+                <div class="mission-icon">🌍</div>
+                <h2 class="mission-title">הלינק הבין-גלקטי</h2>
+                <p class="mission-desc">שמור על חיבור הזום תוך כדי סקי! הכן לפעולה כפולה.</p>
+                <button class="start-btn">▶ START MISSION</button>
+            </div>
+
+            <div class="mission-card" data-mission="// MISSION_04 //" onclick="location.href='mission4_whack.html'">
+                <div class="mission-icon">📱</div>
+                <h2 class="mission-title">סופת הלקוחות</h2>
+                <p class="mission-desc">התעלם מכל הטלפונים המצלצלים. התמקדות מקסימלית!</p>
+                <button class="start-btn">▶ START MISSION</button>
+            </div>
+
+            <div class="mission-card" data-mission="// MISSION_05 //" onclick="location.href='mission5_birthday.html'">
+                <div class="mission-icon">🚗</div>
+                <h2 class="mission-title">Meeting Point</h2>
+                <p class="mission-desc">תזמן את המפגש המשפחתי המושלם! סנכרון כלי רכב.</p>
+                <button class="start-btn">▶ START MISSION</button>
+            </div>
+        </div>
+
+        <div class="footer">
+            // PROTOCOL: ABBA · SYSTEMS ONLINE · READY FOR DEPLOYMENT //
+        </div>
+    </div>
+
+    <script src="js/score-manager.js"></script>
+    <script>
+        // ── Team Check ───────────────────────────────────────
+        const team = ScoreManager.getCurrentTeam();
+        if (!team) {
+            // No team selected - redirect to team selection
+            location.href = 'team-selection.html';
+        } else {
+            // Display team info
+            document.getElementById('teamBar').style.display = 'flex';
+            document.getElementById('teamIcon').textContent = team.icon;
+            document.getElementById('teamName').textContent = team.name;
+            document.getElementById('teamName').style.color = team.color;
+            document.getElementById('teamScore').textContent = `TOTAL: ${ScoreManager.getTeamTotal()} pts`;
+        }
+
+        // ── Matrix Rain ──────────────────────────────────────
+        // ── Matrix Rain ──────────────────────────────────────
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
+        resize(); window.addEventListener('resize', resize);
+        const chars = 'אבגדהוזחטיכלמנסעפצקרשת01アイウ<>{}=+-*/|&%$!?';
+        let drops = [];
+        function initDrops() { drops = Array(Math.floor(canvas.width / 16)).fill(1); }
+        initDrops(); window.addEventListener('resize', initDrops);
+        setInterval(() => {
+            ctx.fillStyle = 'rgba(5,10,5,0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41'; ctx.font = '13px Share Tech Mono';
+            drops.forEach((y, i) => {
+                ctx.fillText(chars[Math.floor(Math.random() * chars.length)], i * 16, y * 16);
+                if (y * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            });
+        }, 50);
+    </script>
+
+</body>
+
+</html>

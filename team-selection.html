@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>בחירת קבוצה | מבצע אבא</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Heebo:wght@300;400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --green: #00ff41;
+            --green-dim: #00aa2b;
+            --cyan: #00ffff;
+            --yellow: #ffd700;
+            --red: #ff3355;
+            --bg: #000000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'Heebo', 'Share Tech Mono', monospace;
+            background: #000;
+            color: var(--green);
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Matrix Rain Canvas */
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        /* Container */
+        .container {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 20px 20px 60px 20px;
+        }
+
+        .badge {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: 42px;
+            font-weight: 900;
+            color: var(--green);
+            text-align: center;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px var(--green);
+        }
+
+        .subtitle {
+            font-size: 13px;
+            letter-spacing: 2px;
+            color: var(--green-dim);
+            text-align: center;
+            margin-bottom: 40px;
+        }
+
+        .form-card {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid var(--green);
+            border-radius: 8px;
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+        }
+
+        .form-group {
+            margin-bottom: 30px;
+        }
+
+        .form-label {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            letter-spacing: 2px;
+            color: var(--cyan);
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .form-input {
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid var(--green-dim);
+            border-radius: 4px;
+            padding: 12px 16px;
+            font-family: 'Heebo', monospace;
+            font-size: 18px;
+            color: var(--green);
+            outline: none;
+            transition: all 0.3s;
+        }
+
+        .form-input:focus {
+            border-color: var(--green);
+            box-shadow: 0 0 10px rgba(0, 255, 65, 0.5);
+        }
+
+        /* Color Picker */
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .color-option {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            border: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .color-option:hover {
+            transform: scale(1.1);
+        }
+
+        .color-option.selected {
+            border-color: var(--cyan);
+            box-shadow: 0 0 20px currentColor;
+        }
+
+        .color-option::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 24px;
+            color: #fff;
+            opacity: 0;
+            text-shadow: 0 0 5px #000;
+        }
+
+        .color-option.selected::after {
+            opacity: 1;
+        }
+
+        /* Icon Picker */
+        .icon-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 12px;
+        }
+
+        .icon-option {
+            aspect-ratio: 1;
+            background: rgba(0, 255, 65, 0.1);
+            border: 2px solid var(--green-dim);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .icon-option:hover {
+            transform: scale(1.1);
+            border-color: var(--green);
+        }
+
+        .icon-option.selected {
+            border-color: var(--cyan);
+            background: rgba(0, 255, 255, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.5);
+        }
+
+        /* Submit Button */
+        .submit-btn {
+            width: 100%;
+            background: transparent;
+            border: 3px solid var(--green);
+            border-radius: 8px;
+            padding: 16px;
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--green);
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-top: 20px;
+        }
+
+        .submit-btn:hover {
+            background: rgba(0, 255, 65, 0.2);
+            box-shadow: 0 0 20px rgba(0, 255, 65, 0.5);
+            transform: translateY(-2px);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .error-msg {
+            color: var(--red);
+            font-size: 12px;
+            margin-top: 8px;
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="container">
+        <div class="badge">// PROTOCOL: ABBA · TEAM_SELECTION · REQUIRED //</div>
+        <div class="title">🎯 בחירת קבוצה</div>
+        <div class="subtitle">TEAM_REGISTRATION · COMPETITIVE_MODE</div>
+
+        <div class="form-card">
+            <form id="teamForm">
+                <!-- Team Name -->
+                <div class="form-group">
+                    <label class="form-label">שם הקבוצה</label>
+                    <input type="text" id="teamName" class="form-input" placeholder="לדוגמה: קבוצת הנינג'ות"
+                        maxlength="20" required>
+                    <div class="error-msg" id="nameError">נא להזין שם קבוצה</div>
+                </div>
+
+                <!-- Color Selection -->
+                <div class="form-group">
+                    <label class="form-label">צבע קבוצה</label>
+                    <div class="color-grid" id="colorGrid"></div>
+                    <div class="error-msg" id="colorError">נא לבחור צבע</div>
+                </div>
+
+                <!-- Icon Selection -->
+                <div class="form-group">
+                    <label class="form-label">סמל קבוצה</label>
+                    <div class="icon-grid" id="iconGrid"></div>
+                    <div class="error-msg" id="iconError">נא לבחור סמל</div>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submitBtn">▶ START MISSIONS</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="js/score-manager.js"></script>
+    <script>
+        // ═══════ MATRIX RAIN BACKGROUND ═══════
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        const chars = 'אבגדהוזחטיכלמנסעפצקרשת01';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+        setInterval(drawMatrix, 50);
+
+        // ═══════ TEAM SELECTION ═══════
+        const COLORS = [
+            { name: 'אדום', value: '#ff3355' },
+            { name: 'כחול', value: '#3355ff' },
+            { name: 'ירוק', value: '#00ff41' },
+            { name: 'סגול', value: '#aa55ff' },
+            { name: 'ציאן', value: '#00ffff' },
+            { name: 'צהוב', value: '#ffd700' },
+            { name: 'כתום', value: '#ff8800' },
+            { name: 'ורוד', value: '#ff55aa' }
+        ];
+
+        const ICONS = ['🚀', '🎯', '⚡', '🔥', '💎', '🌟', '🎮', '🏆'];
+
+        let selectedColor = null;
+        let selectedIcon = null;
+
+        // Render color options
+        const colorGrid = document.getElementById('colorGrid');
+        COLORS.forEach((color, idx) => {
+            const div = document.createElement('div');
+            div.className = 'color-option';
+            div.style.backgroundColor = color.value;
+            div.dataset.color = color.value;
+            div.onclick = () => selectColor(color.value);
+            colorGrid.appendChild(div);
+        });
+
+        // Render icon options
+        const iconGrid = document.getElementById('iconGrid');
+        ICONS.forEach(icon => {
+            const div = document.createElement('div');
+            div.className = 'icon-option';
+            div.textContent = icon;
+            div.dataset.icon = icon;
+            div.onclick = () => selectIcon(icon);
+            iconGrid.appendChild(div);
+        });
+
+        function selectColor(color) {
+            selectedColor = color;
+            document.querySelectorAll('.color-option').forEach(el => {
+                el.classList.toggle('selected', el.dataset.color === color);
+            });
+            document.getElementById('colorError').style.display = 'none';
+        }
+
+        function selectIcon(icon) {
+            selectedIcon = icon;
+            document.querySelectorAll('.icon-option').forEach(el => {
+                el.classList.toggle('selected', el.dataset.icon === icon);
+            });
+            document.getElementById('iconError').style.display = 'none';
+        }
+
+        // Form submission
+        document.getElementById('teamForm').onsubmit = (e) => {
+            e.preventDefault();
+
+            const teamName = document.getElementById('teamName').value.trim();
+            let valid = true;
+
+            // Validate name
+            if (!teamName) {
+                document.getElementById('nameError').style.display = 'block';
+                valid = false;
+            } else {
+                document.getElementById('nameError').style.display = 'none';
+            }
+
+            // Validate color
+            if (!selectedColor) {
+                document.getElementById('colorError').style.display = 'block';
+                valid = false;
+            }
+
+            // Validate icon
+            if (!selectedIcon) {
+                document.getElementById('iconError').style.display = 'block';
+                valid = false;
+            }
+
+            if (valid) {
+                // Save team
+                ScoreManager.setCurrentTeam(teamName, selectedColor, selectedIcon);
+
+                // Redirect to story intro
+                window.location.href = 'story-intro.html';
+            }
+        };
+
+        // Pre-select if editing existing team
+        const currentTeam = ScoreManager.getCurrentTeam();
+        if (currentTeam) {
+            document.getElementById('teamName').value = currentTeam.name;
+            selectColor(currentTeam.color);
+            selectIcon(currentTeam.icon);
+        }
+    </script>
+</body>
+
+</html>

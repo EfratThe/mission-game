@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Story | מבצע אבא</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Share+Tech+Mono&family=Heebo:wght@300;400;700&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --green: #00ff41;
+            --green-dim: #00aa2b;
+            --cyan: #00ffff;
+            --yellow: #ffd700;
+            --red: #ff3355;
+            --bg: #000000;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box
+        }
+
+        body {
+            font-family: 'Heebo', 'Share Tech Mono', monospace;
+            background: #000;
+            color: var(--green);
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        #matrixCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            opacity: 0.15;
+        }
+
+        .container {
+            position: relative;
+            z-index: 10;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px 60px 20px;
+        }
+
+        .badge {
+            font-family: 'Orbitron', monospace;
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: var(--cyan);
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .title {
+            font-family: 'Orbitron', monospace;
+            font-size: 48px;
+            font-weight: 900;
+            color: var(--green);
+            text-align: center;
+            margin-bottom: 30px;
+            text-shadow: 0 0 30px var(--green);
+            animation: flicker 3s infinite;
+        }
+
+        .story-box {
+            background: rgba(0, 255, 65, 0.05);
+            border: 2px solid var(--green);
+            border-radius: 8px;
+            padding: 40px;
+            max-width: 800px;
+            width: 100%;
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .story-text {
+            font-family: 'Heebo', sans-serif;
+            font-size: 18px;
+            line-height: 1.8;
+            color: var(--green);
+            margin-bottom: 25px;
+            text-align: right;
+        }
+
+        .story-text .highlight {
+            color: var(--cyan);
+            font-weight: 700;
+        }
+
+        .story-text .warning {
+            color: var(--yellow);
+            font-weight: 700;
+        }
+
+        .story-text .critical {
+            color: var(--red);
+            font-weight: 700;
+        }
+
+        .mission-list {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--green-dim);
+            border-radius: 4px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .mission-item {
+            font-family: 'Orbitron', monospace;
+            font-size: 14px;
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(0, 255, 65, 0.1);
+            display: flex;
+            gap: 12px;
+        }
+
+        .mission-item:last-child {
+            border-bottom: none;
+        }
+
+        .mission-icon {
+            font-size: 20px;
+        }
+
+        .start-btn {
+            font-family: 'Orbitron', monospace;
+            font-size: 18px;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--green);
+            background: transparent;
+            border: 3px solid var(--green);
+            padding: 16px 48px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-radius: 8px;
+        }
+
+        .start-btn:hover {
+            background: rgba(0, 255, 65, 0.2);
+            box-shadow: 0 0 30px rgba(0, 255, 65, 0.5);
+            transform: translateY(-3px);
+        }
+
+        @keyframes flicker {
+
+            0%,
+            95%,
+            100% {
+                opacity: 1
+            }
+
+            96% {
+                opacity: 0.4
+            }
+
+            97% {
+                opacity: 1
+            }
+
+            98% {
+                opacity: 0.2
+            }
+
+            99% {
+                opacity: 1
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <canvas id="matrixCanvas"></canvas>
+
+    <div class="container">
+        <div class="badge">// PROTOCOL: ABBA · MISSION BRIEFING · TOP SECRET //</div>
+        <h1 class="title">מבצע אבא</h1>
+
+        <div class="story-box">
+            <p class="story-text">
+                <span class="highlight">ברוכים הבאים למציאות!</span>
+            </p>
+
+            <p class="story-text">
+                <span class="highlight">אבא הוא ה-System Administrator של המציאות המשפחתית.</span>
+            </p>
+
+            <p class="story-text">
+                יום בחייו הוא למעשה סדרה של <span class="warning">פעולות תחזוקה קריטיות</span>
+                שמונעות מהעולם לקרוס לתוך "באגים" –
+                <span class="critical">לכלוך, רעב, איחורים לתפילה</span>.
+            </p>
+
+            <p class="story-text">
+                <span class="highlight">אתם נכנסים לנעליו של "האחד" (אבא)</span>
+                וחייבים להשלים את הלופ היומי כדי לשחרר את הקינוח ולהציל את הערב.
+            </p>
+
+            <p class="story-text">
+                <span class="warning">⚠ בלי אבא, המערכת קורסת!</span>
+            </p>
+
+            <div class="mission-list">
+                <div class="mission-item">
+                    <span class="mission-icon">⏱</span>
+                    <div>
+                        <strong>משימה 1:</strong> סנכרון שעונים אטומי
+                        <div style="font-size:11px;color:var(--green-dim);margin-top:4px">
+                            הגע בזמן לתפילה בדיוק המדויק
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mission-item">
+                    <span class="mission-icon">☕</span>
+                    <div>
+                        <strong>משימה 2:</strong> מעבדת הדלק הגרעיני
+                        <div style="font-size:11px;color:var(--green-dim);margin-top:4px">
+                            מקם את הקפה במקום האידאלי
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mission-item">
+                    <span class="mission-icon">🌍</span>
+                    <div>
+                        <strong>משימה 3:</strong> הלינק הבין-גלקטי
+                        <div style="font-size:11px;color:var(--green-dim);margin-top:4px">
+                            שמור על חיבור הזום תוך כדי סקי
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mission-item">
+                    <span class="mission-icon">📱</span>
+                    <div>
+                        <strong>משימה 4:</strong> סופת הלקוחות
+                        <div style="font-size:11px;color:var(--green-dim);margin-top:4px">
+                            התעלם מכל השיחות במהלך הלימוד
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mission-item">
+                    <span class="mission-icon">🚗</span>
+                    <div>
+                        <strong>משימה 5:</strong> Meeting Point
+                        <div style="font-size:11px;color:var(--green-dim);margin-top:4px">
+                            תזמן את המפגש המשפחתי המושלם
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <p class="story-text">
+                <span class="highlight">זכרו:</span>
+                אתם מתחרים בקבוצות! הקבוצה עם הציון הכי גבוה מנצחת!
+            </p>
+
+            <p class="story-text">
+                <span class="warning">בהצלחה, מפעילי המערכת. המערכת מונה עליכם!</span>
+            </p>
+        </div>
+
+        <button class="start-btn" onclick="location.href='index.html'">▶ START MISSIONS</button>
+    </div>
+
+    <script>
+        // ═══════ MATRIX RAIN ═══════
+        const canvas = document.getElementById('matrixCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        const chars = 'אבגדהוזחטיכלמנסעפצקרשת01';
+        const fontSize = 14;
+        const columns = canvas.width / fontSize;
+        const drops = Array(Math.floor(columns)).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = 'rgba(0,0,0,0.05)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#00ff41';
+            ctx.font = fontSize + 'px monospace';
+
+            for (let i = 0; i < drops.length; i++) {
+                const text = chars[Math.floor(Math.random() * chars.length)];
+                ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+                if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+                    drops[i] = 0;
+                }
+                drops[i]++;
+            }
+        }
+
+        setInterval(drawMatrix, 50);
+    </script>
+</body>
+
+</html>
